@@ -317,24 +317,24 @@ the <code>mice</code> package, but other packages can be used as well
 <span><span class="co">#&gt;     Survived&lt;~Survived               Age&lt;~Age         Female&lt;~Female </span></span>
 <span><span class="co">#&gt;                  1.000                  1.000                  1.000 </span></span>
 <span><span class="co">#&gt;           Survived~Age        Survived~Female    Survived~Age:Female </span></span>
-<span><span class="co">#&gt;                 -0.071                  0.674                  0.179 </span></span>
+<span><span class="co">#&gt;                 -0.091                  0.668                  0.219 </span></span>
 <span><span class="co">#&gt;     Survived~~Survived               Age~~Age            Age~~Female </span></span>
-<span><span class="co">#&gt;                  0.481                  1.000                 -0.060 </span></span>
+<span><span class="co">#&gt;                  0.475                  1.000                 -0.060 </span></span>
 <span><span class="co">#&gt;        Age~~Age:Female         Female~~Female     Female~~Age:Female </span></span>
-<span><span class="co">#&gt;                 -0.001                  1.000                  0.001 </span></span>
+<span><span class="co">#&gt;                 -0.001                  1.000                 -0.001 </span></span>
 <span><span class="co">#&gt; Age:Female~~Age:Female            Survived|t1 </span></span>
-<span><span class="co">#&gt;                  1.012                  0.222</span></span>
+<span><span class="co">#&gt;                  1.004                  0.198</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/apply.html" class="external-link">apply</a></span><span class="op">(</span><span class="va">BOOT</span>, MARGIN <span class="op">=</span> <span class="fl">2</span>, FUN <span class="op">=</span> <span class="va">sd</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span>   <span class="co"># Standard errors</span></span>
 <span><span class="co">#&gt;     Survived&lt;~Survived               Age&lt;~Age         Female&lt;~Female </span></span>
 <span><span class="co">#&gt;                  0.000                  0.000                  0.000 </span></span>
 <span><span class="co">#&gt;           Survived~Age        Survived~Female    Survived~Age:Female </span></span>
-<span><span class="co">#&gt;                  0.053                  0.067                  0.060 </span></span>
+<span><span class="co">#&gt;                  0.059                  0.085                  0.043 </span></span>
 <span><span class="co">#&gt;     Survived~~Survived               Age~~Age            Age~~Female </span></span>
-<span><span class="co">#&gt;                  0.062                  0.000                  0.053 </span></span>
+<span><span class="co">#&gt;                  0.072                  0.000                  0.032 </span></span>
 <span><span class="co">#&gt;        Age~~Age:Female         Female~~Female     Female~~Age:Female </span></span>
-<span><span class="co">#&gt;                  0.058                  0.000                  0.033 </span></span>
+<span><span class="co">#&gt;                  0.044                  0.000                  0.020 </span></span>
 <span><span class="co">#&gt; Age:Female~~Age:Female            Survived|t1 </span></span>
-<span><span class="co">#&gt;                  0.037                  0.092</span></span></code></pre></div>
+<span><span class="co">#&gt;                  0.028                  0.128</span></span></code></pre></div>
 </div>
   </div>
 

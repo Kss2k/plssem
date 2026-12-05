@@ -89,7 +89,7 @@ latent scores matrix.</p>
     </div>
 
     <div id="ref-usage">
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">pls_construct_scores</span><span class="op">(</span><span class="va">object</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">pls_construct_scores</span><span class="op">(</span><span class="va">object</span>, approach <span class="op">=</span> <span class="st">"direct"</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div id="arguments">
@@ -98,6 +98,12 @@ latent scores matrix.</p>
 
 <dl><dt id="arg-object">object<a class="anchor" aria-label="anchor" href="#arg-object"></a></dt>
 <dd><p>A fitted <code>Plssem</code> model.</p></dd>
+
+
+<dt id="arg-approach">approach<a class="anchor" aria-label="anchor" href="#arg-approach"></a></dt>
+<dd><p>Passed to [pls_predict()]. Defaults to <code>"direct"</code>,
+such that the scores of all constructs are computed directly from their
+indicators.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>

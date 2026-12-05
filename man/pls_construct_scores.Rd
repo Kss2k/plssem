@@ -4,10 +4,14 @@
 \alias{pls_construct_scores}
 \title{Construct latent variable scores}
 \usage{
-pls_construct_scores(object, ...)
+pls_construct_scores(object, approach = "direct", ...)
 }
 \arguments{
 \item{object}{A fitted \code{Plssem} model.}
+
+\item{approach}{Passed to [pls_predict()]. Defaults to \code{"direct"},
+such that the scores of all constructs are computed directly from their
+indicators.}
 
 \item{...}{Passed to [pls_predict()].}
 }

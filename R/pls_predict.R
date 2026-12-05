@@ -72,7 +72,17 @@ setMethod("pls_predict", "PlsModel", function(object,
     "endogenous construct, whose indicators can be predicted!"
   )
 
-  if (approach == "earliest") {
+  if (approach == "direct") {
+    # Interaction terms have no (outer) weights, so we compute them as the
+    # products of their elements, as when estimating the model.
+    for (intTerm in intersect(getIntTerms(parTable), colnames(Y))) {
+      elems <- stringr::str_split(intTerm, pattern = ":")[[1L]]
+
+      if (all(elems %in% colnames(Y)))
+        Y[, intTerm] <- Rfast::rowprods(Y[, elems, drop = FALSE])
+    }
+
+  } else if (approach == "earliest") {
     xis <- getXis(parTable, isLV = !isTRUE(info$is.high.ord))
 
     undefIntTerms <- getIntTerms(parTable)
@@ -356,52 +366,6 @@ print.PlsSemPredict <- function(x, ...) {
   )
 }
 
-assignScoresOrdinalNormal <- function(x, std.ord.exp = FALSE, probs = NULL, eps = 1e-5) {
-  x.i <- reindex(x)
-
-  # observed category proportions
-  freq <- as.numeric(table(x))
-  K    <- length(freq)
-  n    <- sum(freq)
-
-  pls_stopif(K < 2, "Need at least 2 ordered categories for variable!")
-
-  # cumulative probs for interior thresholds (K-1 of them)
-  if (is.null(probs)) probs <- cumsum(freq)[-K] / n  # drop last; sums to 1
-  C <- sort(probs[probs < 1])
-
-  # thresholds on standard-normal scale
-  tauf <- stats::qnorm(C)
-  tau <- c(-Inf, tauf, Inf) # length K-1
-
-  # truncated-normal means for each category interval (a_i, b_i]
-  # mu_i = (phi(a_i) - phi(b_i)) / (Phi(b_i) - Phi(a_i))
-  a <- tau[1:K]
-  b <- tau[2:(K+1)]
-  Phi_a <- stats::pnorm(a)
-  Phi_b <- stats::pnorm(b)
-  phi_a <- stats::dnorm(a)
-  phi_b <- stats::dnorm(b)
-  denom <- pmax(Phi_b - Phi_a, eps)
-  mu    <- (phi_a - phi_b) / denom
-
-  # map each observed category to its conditional mean
-  x.out <- rep(NA_real_, length(x.i))
-  for (i in seq_len(K)) x.out[x.i == i] <- mu[i]
-
-  # optional standardization of the mapped scores (sample standardization)
-  if (std.ord.exp)
-    x.out <- standardizeAtomic(x.out)
-
-  # labels for interior thresholds
-  labels.t   <- paste0("y|t", seq_len(K - 1))
-  thresholds <- stats::setNames(tauf, labels.t)
-
-  attr(x.out, "thresholds") <- thresholds
-  x.out
-}
-
-
 assignScoresOrdinalMonteCarlo <- function(x, y, y.i, std.ord.exp = FALSE,
                                           probs = NULL) {
   # x = observed categories, y = continous monte-carlo sampled values,
@@ -497,6 +461,15 @@ getOuterDataMatrices <- function(model, newdata = NULL, std.ord.exp = FALSE) {
 
   }
 
+  # The weights and loadings are estimated from the correlation matrix, so
+  # if the training data wasn't standardized, we standardize the data here,
+  # using the means and standard deviations of the training data.
+  if (!model@info$standardized) {
+    mu      <- colMeans(olddata, na.rm = TRUE)
+    sigma   <- apply(olddata, MARGIN = 2L, FUN = stats::sd, na.rm = TRUE)
+    newdata <- sweep(sweep(newdata, 2L, mu, FUN = "-"), 2L, sigma, FUN = "/")
+  }
+
   if (!length(ordered))
     return(list(X.cont = newdata, X.ord = NULL)) # no need to assign scores
 
@@ -541,10 +514,14 @@ getOuterDataMatrices <- function(model, newdata = NULL, std.ord.exp = FALSE) {
   } else {
 
     for (ord in ordered) {
-      y <- assignScoresOrdinalNormal(
-        x = newdata.cont[,ord], std.ord.exp = std.ord.exp,
+      y <- plsMapOrderedToExpectations(
+        z = newdata.cont[,ord],
         probs = thresholdStruct@proportions[thresholdStruct@indices[[ord]]]
       )
+
+      # optional standardization of the mapped scores (sample standardization)
+      if (std.ord.exp)
+        y <- standardizeAtomic(y)
 
       newdata.cont[,ord] <- y
       Tau[[ord]] <- attr(y, "thresholds")
@@ -566,12 +543,15 @@ getOuterDataMatrices <- function(model, newdata = NULL, std.ord.exp = FALSE) {
 #' latent scores matrix.
 #'
 #' @param object A fitted \code{Plssem} model.
+#' @param approach Passed to [pls_predict()]. Defaults to \code{"direct"},
+#'   such that the scores of all constructs are computed directly from their
+#'   indicators.
 #' @param ... Passed to [pls_predict()].
 #' @return A \code{PlsSemMatrix} of predicted latent scores.
 #'
 #' @export
-pls_construct_scores <- function(object, ...) {
-  predicted <- pls_predict(object, ...)
+pls_construct_scores <- function(object, approach = "direct", ...) {
+  predicted <- pls_predict(object, approach = approach, ...)
   predicted$Y
 }
 

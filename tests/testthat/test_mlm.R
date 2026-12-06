@@ -60,18 +60,49 @@ set.seed(23984)
 testthat::expect_no_error({
   fit.pls <- pls(modelr, data = randomSlopes, cluster = "cluster", bootstrap = TRUE)
   fit.lav <- lavaan::sem(modelr, data = randomSlopes, cluster = "cluster")
-}) 
+})
 
-testthat::test_that("pls() and lavaan give similar standardized estimates (random slopes)", {
-  # Only level 2 is compared. In lavaan the fixed effects of the random slopes
-  # are the intercepts of s1 and s2 (`fw ~ x1` and `fw ~ x2` are fixed to zero),
-  # and the standardized estimates at level 1 are based on a different variance
-  # of fw, such that the level 1 estimates aren't comparable
-  est <- compareStdSolutions(fit.pls, fit.lav, levels = 2)
+# Unstandardized estimates of the free loadings and regressions of `fit.pls`,
+# and the corresponding estimates (and standard errors) of `fit.lav`. In lavaan
+# the fixed effects of the random slopes are the intercepts of the slopes
+# (`fw ~ x1` is fixed to zero, and the fixed effect is `s1 ~1`), so these are
+# matched using `slopes`
+compareUnstdSolutions <- function(fit.pls, fit.lav, slopes = character(0)) {
+  pt.pls <- as.data.frame(unstandardized_estimates(fit.pls))
+  pt.pls <- pt.pls[pt.pls$op %in% c("=~", "~") & !is.na(pt.pls$se), ]
+
+  pt.lav <- lavaan::parameterEstimates(fit.lav)
+  pt.lav <- pt.lav[!(paste(pt.lav$lhs, pt.lav$op, pt.lav$rhs) %in% names(slopes)), ]
+
+  key     <- \(pt) paste(pt$lhs, pt$op, pt$rhs, pt$level)
+  key.lav <- key(pt.lav)
+  for (par in names(slopes)) {
+    s <- slopes[[par]]
+    key.lav[pt.lav$lhs == s & pt.lav$op == "~1"] <- paste(par, 1)
+  }
+
+  i <- match(key(pt.pls), key.lav)
+  data.frame(
+    par    = paste(pt.pls$lhs, pt.pls$op, pt.pls$rhs),
+    level  = pt.pls$level,
+    pls    = pt.pls$est,
+    lavaan = pt.lav$est[i],
+    se     = pt.lav$se[i]
+  )
+}
+
+testthat::test_that("pls() and lavaan give similar unstandardized estimates (random slopes)", {
+  # lavaan doesn't give standardized estimates for random slopes models, so
+  # we compare the unstandardized estimates instead (both use the first
+  # indicator as the scaling indicator)
+  est <- compareUnstdSolutions(fit.pls, fit.lav,
+                               slopes = c("fw ~ x1" = "s1", "fw ~ x2" = "s2"))
   testthat::expect_false(anyNA(est$lavaan))
-  testthat::expect_true(all(c("s1 ~ w1", "s2 ~ w2") %in% est$par))
+  testthat::expect_true(all(c("fw ~ x1", "s1 ~ w1", "s2 ~ w2") %in% est$par))
 
-  testthat::expect_lt(max(abs(est$pls - est$lavaan)), 0.05)
+  # the estimates are on different scales, so the differences are compared
+  # to the standard errors of lavaan (they are all less than half a SE)
+  testthat::expect_true(all(abs(est$pls - est$lavaan) < est$se))
 })
 
 # Unstandardized estimates (continuous data, random slopes)

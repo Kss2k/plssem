@@ -159,8 +159,9 @@ SE_NON_LINEAR_PROBIT_CORR_MAT <- FALSE
 #' @param verbose Should verbose output be printed?
 #'
 #' @param boot.optimize Logical; if \code{TRUE} and \code{bootstrap = TRUE}, applies
-#'   the settings in \code{mc.boot.control} inside each bootstrap replicate (MC-PLS only).
-#'   In general it will lead to slightly larger and less accurate standard errors.
+#'   the settings in \code{mc.boot.control} inside each bootstrap replicate (MC-PLS only),
+#'   to speed up the bootstrap. If \code{FALSE}, each replicate uses the same settings
+#'   as the main MC-PLS procedure. Only relevant when \code{mc.delta.se = FALSE}.
 #'
 #' @param boot.drop.inadmissible Logical; if \code{TRUE} and \code{bootstrap = TRUE},
 #'   bootstrap replicates that yield an inadmissible solution (e.g. a Heywood case)
@@ -171,7 +172,21 @@ SE_NON_LINEAR_PROBIT_CORR_MAT <- FALSE
 #'   distribution on well-behaved resamples and may bias the standard errors downward.
 #'
 #' @param mc.boot.control List of control parameters passed to the MC-PLS algorithm
-#'   inside each bootstrap replicate when \code{boot.optimize = TRUE}.
+#'   inside each bootstrap replicate when \code{boot.optimize = TRUE}. Fields which are
+#'   not supplied take their default values:
+#'   \describe{
+#'     \item{\code{min.iter}, \code{max.iter}}{Defaults to \code{mc.min.iter} and \code{mc.max.iter}.}
+#'     \item{\code{mc.reps}}{Defaults to \code{floor(0.5 * mc.reps)}.}
+#'     \item{\code{tol}}{Defaults to \code{mc.tol}.}
+#'     \item{\code{polyak.juditsky}}{Defaults to \code{mc.polyak.juditsky}.}
+#'     \item{\code{pj.extrapolate}}{Defaults to \code{TRUE}.}
+#'     \item{\code{fixed.seed}}{Defaults to \code{FALSE}. Using a fixed seed
+#'       inflates the bootstrap standard errors, as the Monte-Carlo error of each
+#'       replicate does not average out across iterations.}
+#'     \item{\code{reuse.p.start}}{Defaults to \code{TRUE}; start each replicate
+#'       at the main MC-PLS estimates.}
+#'     \item{\code{verbose}}{Defaults to \code{FALSE}.}
+#'   }
 #'
 #' @param reliabilities Optional named numeric vector of user-supplied reliabilities
 #'   used for the PLSc consistency correction.
@@ -284,17 +299,7 @@ pls <- function(syntax,
                 verbose = interactive(),
                 boot.optimize = TRUE,
                 boot.drop.inadmissible = FALSE,
-                mc.boot.control = list(
-                  min.iter        = mc.min.iter,
-                  max.iter        = mc.max.iter,
-                  mc.reps         = floor(0.5 * mc.reps), # increase variance
-                  tol             = mc.tol,
-                  polyak.juditsky = mc.polyak.juditsky,
-                  pj.extrapolate  = FALSE,                # decrease variance
-                  verbose         = FALSE,
-                  fixed.seed      = TRUE,                 # increase variance
-                  reuse.p.start   = TRUE
-                ),
+                mc.boot.control = list(),
                 reliabilities = NULL,
                 default.path.estimator = c("ols", "gls", "lmer"),
                 cluster = NULL,

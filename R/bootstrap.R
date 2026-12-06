@@ -83,26 +83,21 @@ bootstrap <- function(model,
       model.b@data       <- sampleData
       model.b@matrices$S <- sampleS
 
-      boot.fixed.seed     <- mc.boot.control$fixed.seed
-      boot.polyak         <- mc.boot.control$polyak.juditsky
-      boot.pj.extrapolate <- mc.boot.control$pj.extrapolate
-      boot.tol            <- mc.boot.control$tol
-      boot.reps           <- mc.boot.control$mc.reps
-      boot.p.start        <- if (mc.boot.control$reuse.p.start) P_START else NULL
-      boot.verbose        <- mc.boot.control$verbose
-      low.tol.penalty     <- mc.boot.control$low.tol.penalty
+      boot.p.start <- if (mc.boot.control$reuse.p.start) P_START else NULL
 
       utils::capture.output(type = "message", { # capture real time output
 
         model.b <- suppressWarnings(estimatePLS(
           model = model.b,
           # args passed onto mcpls
-          fixed.seed      = boot.fixed.seed,
-          verbose         = boot.verbose,
-          polyak.juditsky = boot.polyak,
-          pj.extrapolate  = boot.pj.extrapolate,
-          tol             = boot.tol,
-          mc.reps         = boot.reps,
+          min.iter        = mc.boot.control$min.iter,
+          max.iter        = mc.boot.control$max.iter,
+          fixed.seed      = mc.boot.control$fixed.seed,
+          verbose         = mc.boot.control$verbose,
+          polyak.juditsky = mc.boot.control$polyak.juditsky,
+          pj.extrapolate  = mc.boot.control$pj.extrapolate,
+          tol             = mc.boot.control$tol,
+          mc.reps         = mc.boot.control$mc.reps,
           p.start         = boot.p.start
         ))
 
@@ -110,11 +105,6 @@ bootstrap <- function(model,
 
       par <- formatBootPars(modelParams(combinedModel(model.b))$values)
       probs <- model.b@thresholdStruct@proportions
-
-      if (low.tol.penalty > 0 && is.mcpls && !mc.delta.se) {
-        k <- length(par)
-        par <- par + stats::rnorm(k, mean = 0, sd = low.tol.penalty)
-      }
 
       inadmissible <- !isAdmissible(model.b)
 
@@ -429,74 +419,51 @@ resample <- function(X, n.out = NROW(X), cluster = NULL, replace = TRUE) {
 
 
 CONFIG_BOOT_CONTROL <- list(
-  min.iter        = 10L,
-  max.iter        = 250L,
-  reuse.p.start   = TRUE,
-  fixed.seed      = TRUE,
-  polyak.juditsky = TRUE,
+  mc.reps.mult    = 0.5,   # fraction of `mc.reps` used in each replicate
   pj.extrapolate  = TRUE,
-  tol.mult        = 2,
-  mc.reps.mult    = 0.5,
-  verbose         = FALSE,
-  low.tol.penalty = 0
+  # A fixed seed lets the MC error of a replicate persist across its
+  # iterations, instead of averaging out. This MC error then inflates
+  # the variance of the bootstrap distribution, and thereby the standard errors.
+  fixed.seed      = FALSE,
+  reuse.p.start   = TRUE,
+  verbose         = FALSE
 )
 
 
 prepMCBootControl <- function(boot.control, boot.optimize, model) {
   mc.args <- model@info$mc.args
 
-  if (!boot.optimize) {
-    # Overwrite fields by arguments in mc.args
-    # I.e., we do not try to optimize the algorithm
-    # differently from the main procedure
+  # Settings of the main MC-PLS procedure
+  control <- list(
+    min.iter        = mc.args$min.iter,
+    max.iter        = mc.args$max.iter,
+    mc.reps         = mc.args$mc.reps,
+    tol             = mc.args$tol,
+    polyak.juditsky = mc.args$polyak.juditsky,
+    pj.extrapolate  = mc.args$pj.extrapolate,
+    fixed.seed      = mc.args$fixed.seed,
+    reuse.p.start   = FALSE,
+    verbose         = CONFIG_BOOT_CONTROL$verbose
+  )
 
-    boot.control$min.iter        <- mc.args$min.iter
-    boot.control$max.iter        <- mc.args$max.iter
-    boot.control$polyak.juditsky <- mc.args$polyak.juditsky
-    boot.control$pj.extrapolate  <- mc.args$pj.extrapolate
-    boot.control$reuse.p.start   <- FALSE
-    boot.control$fixed.seed      <- mc.args$fixed.seed
-    boot.control$tol             <- mc.args$tol
-    boot.control$mc.reps         <- mc.args$mc.reps
+  # If we don't optimize, we use the same settings as the main procedure
+  if (!boot.optimize)
+    return(control)
 
-  }
+  control$mc.reps        <- floor(CONFIG_BOOT_CONTROL$mc.reps.mult * mc.args$mc.reps)
+  control$pj.extrapolate <- CONFIG_BOOT_CONTROL$pj.extrapolate
+  control$fixed.seed     <- CONFIG_BOOT_CONTROL$fixed.seed
+  control$reuse.p.start  <- CONFIG_BOOT_CONTROL$reuse.p.start
 
   if (is.null(boot.control))
     boot.control <- list()
 
-  if (is.null(boot.control$min.iter))
-    boot.control$min.iter <- CONFIG_BOOT_CONTROL$min.iter
+  unknown <- setdiff(names(boot.control), names(control))
+  pls_warnif(length(unknown),
+    "Ignoring unknown field(s) in `mc.boot.control`:",
+    paste0(unknown, collapse = ", ")
+  )
 
-  if (is.null(boot.control$max.iter))
-    boot.control$max.iter <- CONFIG_BOOT_CONTROL$max.iter
-
-  if (is.null(boot.control$polyak.juditsky))
-    boot.control$polyak.juditsky <- CONFIG_BOOT_CONTROL$polyak.juditsky
-
-  if (is.null(boot.control$pj.extrapolate))
-    boot.control$pj.extrapolate <- CONFIG_BOOT_CONTROL$pj.extrapolate
-
-  if (is.null(boot.control$reuse.p.start))
-    boot.control$reuse.p.start <- CONFIG_BOOT_CONTROL$reuse.p.start
-
-  if (is.null(boot.control$fixed.seed))
-    boot.control$fixed.seed <- CONFIG_BOOT_CONTROL$fixed.seed
-
-  if (is.null(boot.control$tol))
-    boot.control$tol <- CONFIG_BOOT_CONTROL$tol.mult * mc.args$tol
-
-  if (is.null(boot.control$mc.reps))
-    boot.control$mc.reps <- floor(CONFIG_BOOT_CONTROL$mc.reps.mult * mc.args$mc.reps)
-
-  if (is.null(boot.control$verbose))
-    boot.control$verbose <- CONFIG_BOOT_CONTROL$verbose
-
-  if (is.null(boot.control$low.tol.penalty)) {
-    # Lowering the tolerance while using a warm start lowers the variance
-    # We adress this by adding a noise penalty to the parameters.
-    # If you're reading this I hope you like magic numbers...
-    boot.control$low.tol.penalty <- max(0)#, pi * (boot.control$tol - mc.args$tol))
-  }
-
-  boot.control
+  known <- boot.control[intersect(names(boot.control), names(control))]
+  utils::modifyList(control, known)
 }

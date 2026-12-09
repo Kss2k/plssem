@@ -124,3 +124,20 @@ testthat::expect_no_error({
   unstandardized_estimates(fit.ord, unstandardized = c("fw", "y1", "w1"))
   summary(fit.ord, unstandardized = TRUE)
 })
+
+# Level 2 variables (constant within the clusters) can't be used at level 1
+modelw <- '
+    level: 1
+        fw =~ y1 + y2 + y3
+        fw ~ x1 + w1
+    level: 2
+        fb =~ y1 + y2 + y3
+        fb ~ w2
+'
+
+testthat::test_that("level 2 variables in the level 1 model give an error", {
+  testthat::expect_error(
+    pls(modelw, data = randomSlopes, cluster = "cluster", verbose = FALSE),
+    regexp = "constant within the clusters"
+  )
+})

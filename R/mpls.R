@@ -95,6 +95,8 @@ mpls <- function(syntax,
   clusterIdx <- data[,cluster, drop=TRUE]
   n <- NROW(data)
 
+  checkLevel1WithinVariance(data, vars = parsed$ovs.1, clusterIdx = clusterIdx)
+
   # fit auxiliary models
   baseFits <- fitAuxiliaryMLM_PLS(
     parsed                  = parsed,
@@ -1052,6 +1054,28 @@ parseMultilevelModelArguments <- function(syntax, data, cluster) {
 
 groupMean <- function(x, g) {
   drop(rowsum(x, g, reorder = FALSE)) / tabulate(g)
+}
+
+
+checkLevel1WithinVariance <- function(data, vars, clusterIdx, tol = 1e-8) {
+  if (!length(vars))
+    return(invisible(NULL))
+
+  X <- data[, vars, drop = FALSE] # standardized
+  M <- rowsum(X, clusterIdx, reorder = FALSE) / tabulate(clusterIdx)
+  within.var <- colMeans((X - M[clusterIdx, , drop = FALSE])^2)
+  constant   <- vars[within.var < tol]
+
+  pls_stopif(length(constant),
+    "Variables at level 1 must vary within the clusters!",
+    "The following variables are constant within the clusters:",
+    paste0(constant, collapse = ", "),
+    "Their effects must be specified at level 2 (e.g., `fb ~ w`), and",
+    "cross-level interactions as random slopes (e.g., `fw ~ rv(\"s\")*x`",
+    "at level 1, and `s ~ w` at level 2)."
+  )
+
+  invisible(NULL)
 }
 
 

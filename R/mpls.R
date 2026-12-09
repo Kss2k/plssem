@@ -1113,9 +1113,14 @@ addCrossLevelScores <- function(decomp, parsed, clusterIdx) {
   if (!length(cross))
     return(dataL1)
 
-  scores <- vapply(cross, FUN.VALUE = numeric(NROW(dataL2)), FUN = \(nm) {
+  # observed indicators (of higher-order variables, the first-order indicators)
+  getObsInds <- function(nm) {
     inds <- pt$rhs[pt$lhs == nm & pt$op %in% c("=~", "<~")]
-    if (!length(inds)) inds <- nm # observed variable
+    if (!length(inds)) nm else unique(unlist(lapply(inds, getObsInds)))
+  }
+
+  scores <- vapply(cross, FUN.VALUE = numeric(NROW(dataL2)), FUN = \(nm) {
+    inds <- getObsInds(nm)
 
     X <- Rfast::standardise(dataL2[, inds, drop = FALSE])
     w <- 1

@@ -144,6 +144,13 @@ mpls <- function(syntax,
   # get target parameters
   par0L1 <- getFreeParamsTable(combinedModel(baseFits$level.1))
   par0L2 <- getFreeParamsTable(combinedModel(baseFits$level.2))
+
+  # The main effects and covariances of the cross-level moderators are zero
+  # (see `parseMultilevelModelArguments()`), only their products are free
+  isCross <- par0L1$is.free & (par0L1$lhs %in% parsed$cross | par0L1$rhs %in% parsed$cross)
+  par0L1[isCross, "est"]     <- 0
+  par0L1[isCross, "is.free"] <- FALSE
+
   par1L1 <- par0L1[c("lhs", "op", "rhs", "est", "is.free")]
   par1L2 <- par0L2[c("lhs", "op", "rhs", "est", "is.free")]
   freeL1 <- par0L1$is.free
@@ -257,7 +264,8 @@ mpls <- function(syntax,
       seed        = seed,
       standardize = TRUE,
       is.hi.ord   = is.hi.ord,
-      full        = use.full.rescov
+      full        = use.full.rescov,
+      cross       = parsed$cross
     )
   }
 
@@ -379,6 +387,7 @@ mpls <- function(syntax,
       nclusters               = nclusters,
       ordered                 = ordered,
       rslopes                 = rslopes,
+      cross                   = parsed$cross,
       small.sample            = small.sample,
       level2.cov              = level2.cov,
       approach.weights        = approach.weights,
@@ -444,7 +453,7 @@ mpls <- function(syntax,
     }
 
     c(
-      getLevelParamValues(l1, l2),
+      getLevelParamValues(l1, l2, cross = parsed$cross),
       thr,
       prefixNames(parStruct$icc, prefix = "icc."),
       prefixNames(parStruct$rsd, prefix = "rsd.")
@@ -612,8 +621,8 @@ prefixNames <- function(x, prefix) {
 
 # Named values of the parameters at both levels (level 2 names are suffixed by
 # `.l2`), in the same order as `getCoefsMultilevel()`.
-getLevelParamValues <- function(level.1, level.2) {
-  pt1 <- parameter_estimates(level.1)
+getLevelParamValues <- function(level.1, level.2, cross = NULL) {
+  pt1 <- dropCrossLevelRows(parameter_estimates(level.1), cross = cross)
   pt2 <- parameter_estimates(level.2)
 
   c(
@@ -679,7 +688,8 @@ simulateMultilevelLevels <- function(parStruct,
                                      seed = NULL,
                                      standardize = FALSE,
                                      is.hi.ord = c(FALSE, FALSE),
-                                     full = c(FALSE, FALSE)) {
+                                     full = c(FALSE, FALSE),
+                                     cross = NULL) {
   # The levels must use different seeds, otherwise a fixed seed yields
   # identical draws (and thus correlated components) at both levels.
   seed.l1 <- if (is.null(seed)) NULL else seed + 1L
@@ -694,7 +704,6 @@ simulateMultilevelLevels <- function(parStruct,
   )
 
   parTableSimL1 <- parStruct$level.1
-  exogenous     <- NULL
 
   if (NROW(rslopes)) {
 
@@ -707,11 +716,11 @@ simulateMultilevelLevels <- function(parStruct,
       est     = unname(parStruct$rsd[rslopes$name]),
       is.free = FALSE
     ))
-
-    exogenous <- as.data.frame(
-      simL2$all[idx.l2, rslopes$name, drop = FALSE]
-    )
   }
+
+  # The random slopes and cross-level moderators are simulated at level 2
+  exo       <- c(rslopes$name, cross)
+  exogenous <- if (length(exo)) as.data.frame(simL2$all[idx.l2, exo, drop = FALSE])
 
   simL1 <- simulateDataParTable(
     parTable     = parTableSimL1,
@@ -748,7 +757,8 @@ simulateMultilevelData <- function(parStruct,
     seed        = seed,
     standardize = standardize,
     is.hi.ord   = is.hi.ord,
-    full        = full
+    full        = full,
+    cross       = parsed$cross
   )
 
   sim$ov <- combineMultilevelData(
@@ -815,7 +825,8 @@ updateMultilevelFit <- function(parStruct,
     seed        = seed,
     standardize = TRUE,
     is.hi.ord   = is.hi.ord,
-    full        = full
+    full        = full,
+    cross       = parsed$cross
   )
 
   level.1 <- finalizeMultilevelLevel(
@@ -910,7 +921,7 @@ resampleMPLS_Fit <- function(model, ...) {
 
 
 getParTableMultilevel <- function(model) {
-  pt1 <- parameter_estimates(model@level.1)
+  pt1 <- dropCrossLevelRows(parameter_estimates(model@level.1), cross = model@info$cross)
   pt2 <- parameter_estimates(model@level.2)
 
   pt1$level <- rep(1L, NROW(pt1))
@@ -937,6 +948,13 @@ getParTableMultilevel <- function(model) {
   }
 
   plssemParTable(parTable)
+}
+
+
+# The (fixed) main effects and covariances of the cross-level moderators
+# at level 1 are not reported, only their products
+dropCrossLevelRows <- function(parTable, cross) {
+  parTable[!(parTable$lhs %in% cross | parTable$rhs %in% cross), , drop = FALSE]
 }
 
 
@@ -1022,6 +1040,37 @@ parseMultilevelModelArguments <- function(syntax, data, cluster) {
     parTableL2 <- modsem::modsemify(s2)
   }
 
+  # As in lavaan, random slopes can't be measured at level 2
+  measrL2 <- intersect(rpar, parTableL2$lhs[parTableL2$op %in% c("=~", "<~")])
+  pls_stopif(length(measrL2),
+    "Random slopes cannot have indicators at level 2:", paste0(measrL2, collapse = ", "),
+    "\nCross-level interactions with variables at level 2 can be specified as",
+    "products at level 1 instead (e.g., `y ~ x + x:Zb`)."
+  )
+
+  # Cross-level interactions (e.g., `y ~ x + x:Zb`), where `Zb` is a level 2
+  # variable which isn't used elsewhere at level 1. `Zb` enters level 1 as a
+  # (level 2) score, see `addCrossLevelScores()`, with a main effect which
+  # is fixed to zero, as the within components are orthogonal to `Zb`.
+  prods <- parTableL1[parTableL1$op == "~" & grepl(":", parTableL1$rhs), , drop = FALSE]
+  vars1 <- c(parTableL1$lhs, setdiff(parTableL1$rhs, prods$rhs))
+  vars2 <- c(parTableL2$lhs, parTableL2$rhs)
+  elems <- stringr::str_split(prods$rhs, pattern = ":")
+  isL2  <- lapply(elems, FUN = \(e) e %in% vars2 & !e %in% vars1)
+  nL2   <- vapply(isL2, FUN.VALUE = integer(1L), FUN = sum)
+  isXL  <- nL2 > 0L
+
+  pls_stopif(any(isXL & (lengths(elems) != 2L | nL2 != 1L)),
+    "Cross-level interactions must be the product of a level 1 and a level 2 variable!",
+    "Products:", paste0(prods$rhs[isXL], collapse = ", ")
+  )
+
+  moderators <- unlist(Map(\(e, l) e[l], elems[isXL], isL2[isXL]))
+  cross      <- unique(moderators)
+
+  if (length(cross))
+    s1 <- paste0(c(s1, unique(paste0(prods$lhs[isXL], " ~ ", moderators))), collapse = "\n")
+
   ovsL1 <- getOVs(parTableL1)
   ovsL2 <- setdiff(getOVs(parTableL2), rpar)
 
@@ -1047,8 +1096,39 @@ parseMultilevelModelArguments <- function(syntax, data, cluster) {
     vars.all   = vars.all,
     rpar       = rpar,
     rslopes    = rslopes,
+    cross      = cross,
     data       = data
   )
+}
+
+
+# Single block PCA scores (standardized over the clusters) of the cross-level
+# moderators, which are added to the level 1 data (constant within clusters)
+addCrossLevelScores <- function(decomp, parsed, clusterIdx) {
+  dataL1 <- decomp$level.1
+  dataL2 <- decomp$level.2
+  cross  <- parsed$cross
+  pt     <- parsed$level.2
+
+  if (!length(cross))
+    return(dataL1)
+
+  scores <- vapply(cross, FUN.VALUE = numeric(NROW(dataL2)), FUN = \(nm) {
+    inds <- pt$rhs[pt$lhs == nm & pt$op %in% c("=~", "<~")]
+    if (!length(inds)) inds <- nm # observed variable
+
+    X <- Rfast::standardise(dataL2[, inds, drop = FALSE])
+    w <- 1
+
+    if (length(inds) > 1L) {
+      w <- eigen(stats::cor(X), symmetric = TRUE)$vectors[, 1L]
+      if (sum(w) < 0) w <- -w # fixed sign, such that the scores are comparable
+    }
+
+    drop(Rfast::standardise(X %*% w))
+  })
+
+  cbind(dataL1, scores[clusterIdx, , drop = FALSE])
 }
 
 
@@ -1071,8 +1151,9 @@ checkLevel1WithinVariance <- function(data, vars, clusterIdx, tol = 1e-8) {
     "The following variables are constant within the clusters:",
     paste0(constant, collapse = ", "),
     "Their effects must be specified at level 2 (e.g., `fb ~ w`), and",
-    "cross-level interactions as random slopes (e.g., `fw ~ rv(\"s\")*x`",
-    "at level 1, and `s ~ w` at level 2)."
+    "cross-level interactions as products at level 1 (e.g., `fw ~ x + x:w`),",
+    "or as random slopes (e.g., `fw ~ rv(\"s\")*x` at level 1, and `s ~ w`",
+    "at level 2)."
   )
 
   invisible(NULL)
@@ -1148,7 +1229,7 @@ fitAuxiliaryMLM_PLS <- function(parsed,
     clusterIdx = clusterIdx
   )
 
-  dataL1 <- decomp$level.1
+  dataL1 <- addCrossLevelScores(decomp, parsed = parsed, clusterIdx = clusterIdx)
   dataL2 <- decomp$level.2
 
   fit0L1 <- pls(
@@ -1208,7 +1289,7 @@ refitAuxiliaryMLM_PLS <- function(fits, parsed, data.sim, rpar, cluster, cluster
   varsL1 <- colnames(fits$level.1@data)
   varsL2 <- colnames(fits$level.2@data)
 
-  dataL1 <- decomp$level.1
+  dataL1 <- addCrossLevelScores(decomp, parsed = parsed, clusterIdx = clusterIdx.sim)
   dataL2 <- decomp$level.2
 
   fit1 <- fits$level.1

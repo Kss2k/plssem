@@ -336,7 +336,7 @@ plsUnstandardizedEstimatesMultilevel <- function(model, unstandardized = "all",
     ...
   )
 
-  pt1 <- as.data.frame(pt1)
+  pt1 <- dropCrossLevelRows(as.data.frame(pt1), cross = model@info$cross)
   pt2 <- as.data.frame(pt2)
   pt1$level <- rep(1L, NROW(pt1))
   pt2$level <- rep(2L, NROW(pt2))

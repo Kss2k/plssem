@@ -174,6 +174,18 @@ bootstrap <- function(model,
     }
   }
 
+  # Restore the RNG state of the caller, which is reset by the jackknife
+  # partition below, and by `runMcReplicates()` when running serially
+  on.exit({
+    if (is.null(temp.seed)) {
+      if (exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE))
+        rm(".Random.seed", envir = .GlobalEnv)
+
+    } else if (!identical(temp.seed, NA)) {
+      assign(".Random.seed", temp.seed, envir = .GlobalEnv)
+    }
+  }, add = TRUE)
+
   # The jackknife groups must be the same for all replicates (and workers),
   # so the (random) partition is drawn once, here
   jack.partition <- NULL

@@ -245,6 +245,9 @@ mcpls <- function(
   if (!mcfit$ok)
     modelStatus(fit0.combined)$is.admissible <- FALSE
 
+  mcfit$at.bound <- setdiff(mcfit$at.bound, getMcSingleIndicatorLoadings(par1))
+  warnMcParamsAtBound(mcfit$at.bound)
+
   par1[par1$is.free, "est"] <- as.vector(mcfit$root)
 
   fit1.combined <- updateModelFromFreeParTableMC(
@@ -389,6 +392,7 @@ mcpls <- function(
   fit1.combined@status$fit0 <- fit0.base
 
   fit1.combined@status$iterations    <- mcfit$iter
+  fit1.combined@status$at.bound      <- mcfit$at.bound
   fit1.combined@info$mc.args$p.start <- as.vector(mcfit$root)
 
   fit0.base@combinedModel        <- fit1.combined

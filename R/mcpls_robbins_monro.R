@@ -394,6 +394,13 @@ solveMcRoot <- function(p,
     )
   }
 
+  # Parameters at (one of) their bounds. The bounded root is then the best
+  # attainable solution within the bounds of the problem (i.e., no root
+  # exists within the bounds), which is admissible as a point estimate, but
+  # the (delta method) standard errors are unreliable.
+  mcfit$at.bound <- getMcParamsAtBound(mcfit$root, lower = mcfit$lower,
+                                       upper = mcfit$upper, names = names(p))
+
   # Check status of (last) mcfit
   mcfit$ok <- TRUE
 
@@ -415,4 +422,38 @@ solveMcRoot <- function(p,
   }
 
   mcfit
+}
+
+
+# Names of the parameters at (one of) their bounds. The Polyak-Juditsky
+# average of iterates clamped at a bound is (close to) the bound
+getMcParamsAtBound <- function(root, lower, upper, names = NULL, tol = 1e-3) {
+  root <- as.vector(root)
+  if (is.null(names)) names <- paste0("p", seq_along(root))
+
+  at.lower <- is.finite(lower) & root <= lower + tol
+  at.upper <- is.finite(upper) & root >= upper - tol
+
+  names[at.lower | at.upper]
+}
+
+
+# Free loadings of single-indicator factors. Their (standardized) loading is 1,
+# so they always end at the upper bound, which is not a sign of a boundary
+# solution
+getMcSingleIndicatorLoadings <- function(par) {
+  load   <- par[par$op == "=~", , drop = FALSE]
+  single <- load$lhs %in% names(which(table(load$lhs) == 1L))
+
+  getParNamesFromParTable(load)[single & load$is.free]
+}
+
+
+warnMcParamsAtBound <- function(at.bound) {
+  pls_warnif(length(at.bound),
+    "Some parameters are at the bounds of the root-finding algorithm:",
+    paste(at.bound, collapse = ", "), "\n",
+    "The estimates are the best attainable solution within the bounds,",
+    "but their standard errors are unreliable!"
+  )
 }

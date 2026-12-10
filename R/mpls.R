@@ -380,6 +380,21 @@ mpls <- function(syntax,
   converged  <- mcfit$ok
   admissible <- converged && isAdmissible(level.1) && isAdmissible(level.2)
 
+  mcfit$at.bound <- setdiff(mcfit$at.bound, c(
+    getMcSingleIndicatorLoadings(par1L1),
+    paste0(getMcSingleIndicatorLoadings(par1L2), ".l2")
+  ))
+  warnMcParamsAtBound(mcfit$at.bound)
+
+  # With small ICCs the between level contains little information about the
+  # between-level parameters (e.g., with ICC <= .05 and few clusters)
+  icc.small <- names(parStruct$icc)[parStruct$icc < MLM_SMALL_ICC]
+  pls_warnif(length(icc.small),
+    sprintf("Small estimated intraclass correlations (< %.2f):", MLM_SMALL_ICC),
+    paste(icc.small, collapse = ", "), "\n",
+    "The between-level parameters might be weakly identified!"
+  )
+
   model <- PlsMultilevelModel(
     level.1         = level.1,
     level.2         = level.2,
@@ -406,6 +421,7 @@ mpls <- function(syntax,
       converged     = converged,
       diverged      = mcfit$diverged,
       is.admissible = admissible,
+      at.bound      = mcfit$at.bound,
       mpls.update.args = update.args
     ),
     params          = list(
@@ -1553,6 +1569,11 @@ getMultilevelStandardDeviations <- function(parStruct,
     sds.between = sds1.between
   )
 }
+
+
+# Estimated ICCs below this value give a warning about weakly identified
+# between-level parameters
+MLM_SMALL_ICC <- 0.05
 
 
 MLM_PLS_ARGS <- c(

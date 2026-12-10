@@ -15,6 +15,6 @@
 A \code{PlsSemMatrix}, or \code{NULL} if no standard errors were computed.
 }
 \description{
-Delta-method (co-)variances, see the \code{bootstrap} argument of \code{mpls()}.
+Delta-method (co-)variances, see the \code{resample} argument of \code{pls()}.
 Parameters at the between level (level 2) are suffixed with \code{.l2}.
 }

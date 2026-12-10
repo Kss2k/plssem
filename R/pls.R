@@ -229,8 +229,8 @@ SE_NON_LINEAR_PROBIT_CORR_MAT <- FALSE
 #'   The \code{mc.*} arguments (e.g., \code{mc.max.iter}, \code{mc.reps}) are used when they are
 #'   specified, whereas arguments like \code{standardize}
 #'   are (currently) not supported. Standard errors (\code{resample = TRUE})
-#'   are computed using the delta method, based on a cluster bootstrap. Jackknife
-#'   resampling is not (yet) available for two-level models.
+#'   are computed using the delta method, based on a cluster bootstrap or a
+#'   (delete-one-cluster) cluster jackknife of the auxiliary models.
 #'
 #' @param level2.cov Two-level models only. How the (co-)variances of the
 #'   variables at level 2 are computed. \code{"means"} uses the
@@ -377,10 +377,6 @@ pls <- function(syntax,
       "`cluster` must be specified for two-level (multilevel) models!"
     )
 
-    pls_stopif(isTRUE(resample) && resample.method == "jackknife",
-      "Jackknife resampling is not available for two-level models (yet)!"
-    )
-
     unsupported <- intersect(supplied, MLM_UNSUPPORTED_ARGS)
     pls_warnif(length(unsupported),
       "The following arguments are (currently) ignored for two-level models:",
@@ -395,11 +391,13 @@ pls <- function(syntax,
       cluster                 = cluster,
       ordered                 = ordered,
       verbose                 = verbose,
-      bootstrap               = resample,
+      resample                = resample,
+      resample.method         = resample.method,
+      resample.parallel       = resample.parallel,
+      resample.ncores         = resample.ncores,
+      resample.iseed          = resample.iseed,
       boot.R                  = boot.R,
-      boot.parallel           = resample.parallel,
-      boot.ncores             = resample.ncores,
-      boot.iseed              = resample.iseed,
+      jack.groups             = jack.groups,
       level2.cov              = level2.cov,
       level2.approach.weights = level2.approach.weights
     )
@@ -412,9 +410,6 @@ pls <- function(syntax,
 
     for (arg in forward)
       args[[MLM_PLS_ARGS[[arg]]]] <- get(arg)
-
-    if (is.null(mc.delta.jacobian.k))
-      args$delta.jacobian.k <- max(floor(boot.R / 100L), 1)
 
     if (isTRUE(mc.fixed.seed))
       args$rng.seed <- floor(stats::runif(1L, min = 0, max = 9999999))

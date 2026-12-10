@@ -16,12 +16,14 @@ mpls <- function(syntax,
                  small.sample.point.estimate = c("mean", "median"),
                  mc.reps = 20000,
                  rng.seed = NULL,
-                 bootstrap = FALSE,
+                 resample = FALSE,
+                 resample.method = c("bootstrap", "jackknife"),
+                 resample.parallel = c("no", "multicore", "multisession"),
+                 resample.ncores = 1L,
+                 resample.iseed = NULL,
                  boot.R = 500L,
-                 boot.parallel = c("no", "multicore", "multisession"),
-                 boot.ncores = 1L,
-                 boot.iseed = NULL,
-                 delta.jacobian.k = max(floor(boot.R / 100L), 1),
+                 jack.groups = NULL,
+                 delta.jacobian.k = NULL,
                  delta.eps = 5e-3,
                  level2.cov = c("means", "muml"),
                  approach.weights = c("pls", "pca"),
@@ -34,11 +36,12 @@ mpls <- function(syntax,
   )
 
   small.sample.point.estimate <- match.arg(small.sample.point.estimate)
-  boot.parallel <- match.arg(boot.parallel)
+  resample.method   <- match.arg(resample.method)
+  resample.parallel <- match.arg(resample.parallel)
 
   # Check misspecified user arguments
-  if (bootstrap)
-    checkBootParallelArgs(parallel = boot.parallel, ncores = boot.ncores)
+  if (resample)
+    checkBootParallelArgs(parallel = resample.parallel, ncores = resample.ncores)
 
   level2.cov <- match.arg(level2.cov)
   missing <- match.arg(tolower(missing), c("listwise", "mean", "knn"))
@@ -90,7 +93,7 @@ mpls <- function(syntax,
   # data must be sorted by the clusters
   data <- as.matrix(data[order(clusterIdx), vars.all,drop=FALSE])
   thresholdStruct0 <- ThresholdStruct(data, ordered = ordered)
-  data.ord <- data[, ordered, drop = FALSE] # (unstandardized) categories, see `.bootstrap()`
+  data.ord <- data[, ordered, drop = FALSE] # (unstandardized) categories, see `.resample()`
   data[,parsed$ovs.all] <- Rfast::standardise(data[,parsed$ovs.all])
   clusterIdx <- data[,cluster, drop=TRUE]
   n <- NROW(data)
@@ -421,7 +424,7 @@ mpls <- function(syntax,
   model@parTable <- getParTableMultilevel(model)
   model@params$values <- getCoefsMultilevel(model)
 
-  if (!bootstrap)
+  if (!resample)
     return(model)
 
   # Standard errors (delta method). The category proportions of the ordered
@@ -476,11 +479,18 @@ mpls <- function(syntax,
     )
   }
 
-  .bootstrap <- function(b) {
+  .resample <- function(b) {
     tryCatch({
-      idx  <- sample(nclusters, size = nclusters, replace = TRUE)
-      rows <- unlist(split(seq_len(n), clusterIdx)[idx], use.names = FALSE)
-      cl   <- rep(seq_along(idx), times = clusterSizes[idx])
+      sampled <- resampleIndices(
+        n               = n,
+        resample.method = resample.method,
+        .i              = b,
+        cluster.idx     = clusterIdx,
+        partition       = jack.partition
+      )
+
+      rows <- sampled$rows
+      cl   <- sampled$cluster
 
       Xb <- data[rows, , drop = FALSE]
       Xb[, cluster] <- cl
@@ -517,35 +527,60 @@ mpls <- function(syntax,
     )
   }
 
-  if (is.null(boot.iseed)) boot.iseed <- floor(stats::runif(1L, min = 0, max = 999999999))
+  if (is.null(resample.iseed)) resample.iseed <- floor(stats::runif(1L, min = 0, max = 999999999))
 
-  if (verbose) pls_msg_note("Bootstrapping auxiliary models...")
+  jack.partition <- NULL
+  if (resample.method == "jackknife") {
+    # The groups (of clusters) must be the same for all replicates (and workers)
+    set.seed(resample.iseed)
+    jack.partition <- getJackknifePartition(n.units = nclusters, n.groups = jack.groups)
+    R <- max(jack.partition)
+
+  } else {
+    R <- boot.R
+  }
+
+  if (is.null(delta.jacobian.k))
+    delta.jacobian.k <- max(floor(R / 100L), 1)
+
+  method.label <- if (resample.method == "jackknife") "Jackknife" else "Bootstrap"
+
+  if (verbose) pls_msg_note(sprintf("%s auxiliary models...", method.label))
   results <- runMcReplicates(
-    R        = boot.R,
-    fun      = .bootstrap,
-    parallel = boot.parallel,
-    ncores   = boot.ncores,
+    R        = R,
+    fun      = .resample,
+    parallel = resample.parallel,
+    ncores   = resample.ncores,
     verbose  = verbose,
-    iseed    = boot.iseed,
-    label    = "Bootstrap"
+    iseed    = resample.iseed,
+    label    = method.label
   )
 
   errors <- unlist(lapply(results, FUN = attr, which = "error"))
   T0     <- do.call(rbind, results)
 
   n.failed <- sum(!stats::complete.cases(T0))
-  pls_stopif(n.failed >= boot.R - 1L, # at least two replicates are needed
-    sprintf("%d (out of %d) bootstrap replicate(s) failed!", n.failed, boot.R),
+  pls_stopif(n.failed >= R - 1L, # at least two replicates are needed
+    sprintf("%d (out of %d) %s replicate(s) failed!", n.failed, R, tolower(method.label)),
     if (length(errors)) paste("First error:", errors[[1L]])
   )
 
   pls_warnif(n.failed > 0L,
-    sprintf("%d (out of %d) bootstrap replicate(s) failed!", n.failed, boot.R),
+    sprintf("%d (out of %d) %s replicate(s) failed!", n.failed, R, tolower(method.label)),
     if (length(errors)) paste("First error:", errors[[1L]])
   )
 
   colnames(T0) <- c(names(start), names(probs0))
-  V0 <- stats::cov(T0, use = "complete.obs")
+
+  # The jackknife variance is (R - 1) / R * sum((theta_i - theta_bar)^2),
+  # whereas `stats::cov()` divides by R - 1 (see `bootstrap()`)
+  scale.factor <- 1
+  if (resample.method == "jackknife") {
+    R.complete   <- R - n.failed
+    scale.factor <- (R.complete - 1)^2 / R.complete
+  }
+
+  V0 <- scale.factor * stats::cov(T0, use = "complete.obs")
 
   if (verbose) pls_msg_note("Calculating Jacobian...")
   seeds  <- floor(stats::runif(delta.jacobian.k, min = 0, max = 9999999))
@@ -559,10 +594,10 @@ mpls <- function(syntax,
     lower       = lower,
     upper       = upper,
     eps         = delta.eps,
-    parallel    = boot.parallel,
-    ncores      = boot.ncores,
+    parallel    = resample.parallel,
+    ncores      = resample.ncores,
     verbose     = verbose,
-    iseed       = boot.iseed,
+    iseed       = resample.iseed,
     .probs      = if (length(probs0)) .probs else NULL,
     probs.names = names(probs0)
   )
@@ -599,8 +634,9 @@ mpls <- function(syntax,
   model@parTable      <- setParTableMultilevelSE(model@parTable, se = se[isPar])
 
   model@boot <- list(
-    R         = boot.R,
-    iseed     = boot.iseed,
+    method    = resample.method,
+    R         = R,
+    iseed     = resample.iseed,
     naive     = T0,
     vcov.naive = V0,
     J0        = J0,
@@ -1546,6 +1582,6 @@ MLM_PLS_ARGS <- c(
 MLM_UNSUPPORTED_ARGS <- c(
   "standardize", "mcpls", "probit",
   "reliabilities", "mc.rescov", "mc.delta.se", "resample.optimize",
-  "resample.drop.inadmissible", "mc.resample.control", "jack.groups",
+  "resample.drop.inadmissible", "mc.resample.control",
   "boot.optimize", "boot.drop.inadmissible", "mc.boot.control" # deprecated
 )

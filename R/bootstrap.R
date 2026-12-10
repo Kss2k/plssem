@@ -191,7 +191,8 @@ bootstrap <- function(model,
   jack.partition <- NULL
   if (resample.method == "jackknife") {
     set.seed(iseed)
-    jack.partition <- getJackknifePartition(data, cluster = cluster, n.groups = R)
+    n.units <- getNumberOfResampleUnits(data, cluster = cluster)
+    jack.partition <- getJackknifePartition(n.units = n.units, n.groups = R)
   }
 
   if (verbose) pls_msg_note(paste0(method.label, "..."))
@@ -433,99 +434,106 @@ getNumberOfResamples <- function(model) {
   if (!identical(info$method, "jackknife"))
     return(info$R)
 
-  n.units <- max(getJackknifeUnits(model@data, cluster = model@info$cluster))
+  n.units <- getNumberOfResampleUnits(model@data, cluster = model@info$cluster)
   min(n.units, info$jack.groups)
 }
 
 
-resample <- function(X, resample.method = c("bootstrap", "jackknife"), ...) {
-  resample.method <- match.arg(
-    tolower(resample.method), c("bootstrap", "jackknife")
+resample <- function(X, resample.method = "bootstrap", .i = NULL, cluster = NULL,
+                     partition = NULL) {
+  idx <- resampleIndices(
+    n               = NROW(X),
+    resample.method = resample.method,
+    .i              = .i,
+    cluster.idx     = getResampleUnits(X, cluster = cluster),
+    partition       = partition
   )
 
-  switch(resample.method,
-    bootstrap = resampleBootstrap(X = X, ...),
-    jackknife = resampleJackknife(X = X, ...)
-  )
-}
+  Y <- X[idx$rows, , drop = FALSE]
 
-
-resampleJackknife <- function(X, .i, cluster = NULL, partition = NULL, ...) {
-  units <- getJackknifeUnits(X, cluster = cluster)
-  if (is.null(partition)) partition <- seq_len(max(units)) # delete-1
-
-  pls_stopif(.i > max(partition), ".i is larger than the number of jackknife groups!")
-
-  keep <- partition[units] != .i
-  Y    <- X[keep, , drop = FALSE]
-
-  cluster.df <- attr(X, "cluster")
-  if (!is.null(cluster.df))
-    attr(Y, "cluster") <- cluster.df[keep, , drop = FALSE]
+  if (!is.null(idx$cluster))
+    attr(Y, "cluster") <- stats::setNames(data.frame(idx$cluster), cluster)
 
   Y
 }
 
 
-# Index of the unit (observation or cluster) of each row in `X`
-getJackknifeUnits <- function(X, cluster = NULL) {
+# Rows of replicate `.i`, and (if clustered) the new cluster index of each row.
+# `cluster.idx` gives the cluster (1, ..., G, in order of appearance) of each
+# row, or is `NULL` if the rows themselves are resampled. The clusters are
+# re-indexed as 1, ..., G', such that a cluster drawn twice (bootstrap) is
+# treated as two different clusters. `partition` assigns each unit (row or
+# cluster) to a jackknife group (see `getJackknifePartition()`).
+resampleIndices <- function(n,
+                            resample.method = c("bootstrap", "jackknife"),
+                            .i              = NULL,
+                            cluster.idx     = NULL,
+                            partition       = NULL) {
+  resample.method <- match.arg(tolower(resample.method), c("bootstrap", "jackknife"))
+
+  if (resample.method == "jackknife") {
+    units <- if (is.null(cluster.idx)) seq_len(n) else cluster.idx
+    if (is.null(partition)) partition <- seq_len(max(units)) # delete-1
+
+    pls_stopif(is.null(.i) || .i > max(partition),
+      "`.i` must be given, and at most the number of jackknife groups!"
+    )
+
+    rows <- which(partition[units] != .i)
+
+    if (is.null(cluster.idx))
+      return(list(rows = rows, cluster = NULL))
+
+    kept <- cluster.idx[rows]
+    return(list(rows = rows, cluster = match(kept, unique(kept))))
+  }
+
+  if (is.null(cluster.idx))
+    return(list(rows = sample(n, size = n, replace = TRUE), cluster = NULL))
+
+  G      <- max(cluster.idx)
+  drawn  <- sample(G, size = G, replace = TRUE)
+  blocks <- split(seq_len(n), cluster.idx)[drawn]
+
+  list(
+    rows    = unlist(blocks, use.names = FALSE),
+    cluster = rep(seq_along(drawn), times = lengths(blocks))
+  )
+}
+
+
+# Cluster (1, ..., G, in order of appearance) of each row in `X`, or `NULL`
+# if `X` is not clustered
+getResampleUnits <- function(X, cluster = NULL) {
   if (is.null(cluster))
-    return(seq_len(NROW(X)))
+    return(NULL)
 
   pls_stopif(length(cluster) > 1L,
-    "jackknife resampling of multiple cluster variables is not implemented (yet)!"
+    "resampling of multiple cluster variables is not implemented (yet)!"
   )
 
   cluster.vals <- attr(X, "cluster")[, cluster, drop = TRUE]
   pls_stopif(NROW(cluster.vals) != NROW(X), "Cluster must be of same length as data!")
 
-  match(cluster.vals, sort(unique(cluster.vals)))
+  match(cluster.vals, unique(cluster.vals))
+}
+
+
+# Number of units (observations, or clusters) in `X`
+getNumberOfResampleUnits <- function(X, cluster = NULL) {
+  units <- getResampleUnits(X, cluster = cluster)
+  if (is.null(units)) NROW(X) else max(units)
 }
 
 
 # Assigns each unit (observation or cluster) to one of `n.groups` groups. If
 # there are as many groups as units we get the delete-1 jackknife, otherwise
 # the units are randomly partitioned into (roughly) equally sized groups.
-getJackknifePartition <- function(X, cluster = NULL, n.groups) {
-  n.units <- max(getJackknifeUnits(X, cluster = cluster))
-
-  if (n.groups >= n.units)
+getJackknifePartition <- function(n.units, n.groups = NULL) {
+  if (is.null(n.groups) || n.groups >= n.units)
     return(seq_len(n.units))
 
   sample(rep_len(seq_len(n.groups), n.units))
-}
-
-
-resampleBootstrap <- function(X, n.out = NROW(X), cluster = NULL, replace = TRUE, ...) {
-  if (is.null(cluster)) {
-    idx <- sample(NROW(X), size = n.out, replace = replace)
-    return(X[idx, , drop = FALSE])
-  }
-
-  pls_stopif(length(cluster) > 1L, "bootstrapping of multiple cluster variables is not implemented (yet)!")
-
-  cluster.vals <- attr(X, "cluster")[, cluster, drop = TRUE]
-  pls_stopif(NROW(cluster.vals) != NROW(X), "Cluster must be of same length as data!")
-
-  clusters <- unique(cluster.vals)
-  G <- length(clusters)
-
-  clusters.sample <- sample(clusters, size = G, replace = replace)
-
-  cluster.list <- lapply(clusters.sample, FUN = \(ci) X[cluster.vals==ci, , drop=FALSE])
-  # create new (fresh) cluster indices
-  # if we sample the same cluster twice, we want the model to treat them
-  # as different clusters
-  indices.list <- lapply(
-    X = seq_along(cluster.list),
-    FUN = \(idx) matrix(idx, nrow = NROW(cluster.list[[idx]]), ncol = 1L,
-                        dimnames = list(NULL, cluster))
-  )
-
-  Y <- do.call(rbind, cluster.list)
-  attr(Y, "cluster") <- as.data.frame(do.call(rbind, indices.list))
-
-  Y
 }
 
 

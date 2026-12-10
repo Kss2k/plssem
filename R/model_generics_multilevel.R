@@ -96,7 +96,7 @@ setMethod("summary", "PlsMultilevelModel", function(object, fit = TRUE, unstanda
       n          = info$n,
       nclusters  = info$nclusters,
       iterations = object@status$iterations,
-      se         = if (length(object@boot)) "Delta (cluster bootstrap)" else "None"
+      se         = getMultilevelSeLabel(object@boot)
     ),
     icc = icc,
     rsd = rsd,
@@ -227,7 +227,7 @@ setMethod("coefficients", "PlsMultilevelModel", function(object, ...) {
 
 #' Extract the variance-covariance matrix from a \code{PlsMultilevelModel} model
 #'
-#' Delta-method (co-)variances, see the \code{bootstrap} argument of \code{mpls()}.
+#' Delta-method (co-)variances, see the \code{resample} argument of \code{pls()}.
 #' Parameters at the between level (level 2) are suffixed with \code{.l2}.
 #'
 #' @param object A \code{PlsMultilevelModel} object.
@@ -299,3 +299,12 @@ setMethod("unstandardized_estimates", "PlsMultilevelModel",
 setMethod("is_admissible", "PlsMultilevelModel", function(object) {
   isTRUE(object@status$is.admissible)
 })
+
+
+getMultilevelSeLabel <- function(boot) {
+  if (!length(boot))
+    return("None")
+
+  method <- if (identical(boot$method, "jackknife")) "jackknife" else "bootstrap"
+  sprintf("Delta (cluster %s)", method)
+}

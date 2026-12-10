@@ -282,8 +282,8 @@ estimated using an extension of the MC-PLSc estimator.
 The \code{mc.*} arguments (e.g., \code{mc.max.iter}, \code{mc.reps}) are used when they are
 specified, whereas arguments like \code{standardize}
 are (currently) not supported. Standard errors (\code{resample = TRUE})
-are computed using the delta method, based on a cluster bootstrap. Jackknife
-resampling is not (yet) available for two-level models.}
+are computed using the delta method, based on a cluster bootstrap or a
+(delete-one-cluster) cluster jackknife of the auxiliary models.}
 
 \item{level2.cov}{Two-level models only. How the (co-)variances of the
 variables at level 2 are computed. \code{"means"} uses the

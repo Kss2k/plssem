@@ -9,7 +9,7 @@ pls(
   data,
   standardize = TRUE,
   consistent = NULL,
-  bootstrap = FALSE,
+  resample = FALSE,
   ordered = NULL,
   missing = c("listwise", "mean", "kNN"),
   knn.k = 5,
@@ -17,12 +17,12 @@ pls(
   probit = NULL,
   tolerance = 1e-05,
   max.iter.0_5 = 500L,
-  boot.ncores = 1L,
-  boot.ncpus = NULL,
-  boot.parallel = c("no", "multicore", "multisession", "snow"),
+  resample.method = c("bootstrap", "jackknife"),
+  resample.ncores = 1L,
+  resample.parallel = c("no", "multicore", "multisession", "snow"),
+  resample.iseed = NULL,
   boot.R = 500L,
-  boot.iseed = NULL,
-  sample = NULL,
+  jack.groups = NULL,
   mc.min.iter = 50L,
   mc.max.iter = 1000L,
   mc.reps = 20000L,
@@ -31,7 +31,7 @@ pls(
   mc.pj.extrapolate = TRUE,
   mc.tol = if (mc.polyak.juditsky) 1e-04 else 0.001,
   mc.delta.se = TRUE,
-  mc.delta.jacobian.k = max(floor(boot.R/100L), 1),
+  mc.delta.jacobian.k = NULL,
   mc.fn.args = list(),
   mc.rescov = c("auto", "reduced", "full"),
   mc.diag.secant = FALSE,
@@ -39,9 +39,9 @@ pls(
   mc.small.sample.max.k = 100L,
   mc.small.sample.point.estimate = c("median", "mean"),
   verbose = interactive(),
-  boot.optimize = TRUE,
-  boot.drop.inadmissible = FALSE,
-  mc.boot.control = list(),
+  resample.optimize = TRUE,
+  resample.drop.inadmissible = FALSE,
+  mc.resample.control = list(),
   reliabilities = NULL,
   default.path.estimator = c("ols", "gls", "lmer"),
   cluster = NULL,
@@ -50,6 +50,15 @@ pls(
   mlm = NULL,
   level2.cov = c("muml", "means"),
   level2.approach.weights = c("pca", "pls"),
+  bootstrap = NULL,
+  boot.ncores = NULL,
+  boot.ncpus = NULL,
+  boot.parallel = NULL,
+  boot.iseed = NULL,
+  boot.optimize = NULL,
+  boot.drop.inadmissible = NULL,
+  mc.boot.control = NULL,
+  sample = NULL,
   ...
 )
 }
@@ -73,8 +82,8 @@ fits the traditional PLS model. If \code{NULL} (default), \code{FALSE} is
 used for MC-PLS (including two-level models) and for models using \code{lmer}
 as the path estimator, and \code{TRUE} otherwise.}
 
-\item{bootstrap}{Logical; if \code{TRUE}, nonparametric bootstrap standard errors
-are computed with \code{boot.R} resamples.}
+\item{resample}{Logical; if \code{TRUE}, standard errors are computed by
+resampling the data, using the method given by \code{resample.method}.}
 
 \item{ordered}{Optional character vector naming manifest indicators that
 should be treated as ordered when computing polychoric correlations.}
@@ -104,28 +113,34 @@ that is based on whether ordered indicators are present.}
 \item{max.iter.0_5}{Maximum number of PLS iterations performed when estimating
 the measurement and structural models.}
 
-\item{boot.ncores}{Integer: number of workers to be used for parallel bootstrapping.
-Parallel bootstrapping is enabled when \code{boot.ncores > 1}.}
+\item{resample.method}{Character string selecting the resampling method used
+when \code{resample = TRUE}. \code{"bootstrap"} (default) draws \code{boot.R}
+nonparametric bootstrap samples. \code{"jackknife"} refits the model once per
+left-out observation (or cluster, see \code{cluster}), or once per left-out
+group when \code{jack.groups} is specified.}
 
-\item{boot.ncpus}{Deprecated alias for \code{boot.ncores}.}
+\item{resample.ncores}{Integer: number of workers to be used for parallel
+resampling. Parallel resampling is enabled when \code{resample.ncores > 1}.}
 
-\item{boot.parallel}{The type of parallel operation to be used (if any). The
-default is \code{"no"}. \code{"multisession"} runs the bootstrap using multiple
+\item{resample.parallel}{The type of parallel operation to be used (if any). The
+default is \code{"no"}. \code{"multisession"} runs the resampling using multiple
 background \code{R} sessions (works on all platforms), while \code{"multicore"}
 uses forked processes (not available on Windows). \code{"snow"} is kept for
 backwards compatibility and is treated as an alias for \code{"multisession"}.
 Internally this is implemented using the \code{future} package}
 
-\item{boot.R}{Integer giving the number of bootstrap resamples drawn when
-\code{bootstrap = TRUE}.}
-
-\item{boot.iseed}{An integer to set the bootstrap seed. Or \code{NULL} if no
+\item{resample.iseed}{An integer to set the resampling seed. Or \code{NULL} if no
 reproducible results are needed. This works for both serial and parallel
-settings. When \code{boot.iseed} is not \code{NULL}, \code{.Random.seed} (if it
+settings. When \code{resample.iseed} is not \code{NULL}, \code{.Random.seed} (if it
 exists) in the global environment is left untouched.}
 
-\item{sample}{DEPRECATED. Integer giving the number of bootstrap resamples drawn when
-\code{bootstrap = TRUE}.}
+\item{boot.R}{Integer giving the number of bootstrap resamples drawn when
+\code{resample = TRUE} and \code{resample.method = "bootstrap"}.}
+
+\item{jack.groups}{Optional integer giving the number of jackknife replicates
+when \code{resample.method = "jackknife"}. If \code{NULL} (default), the
+delete-1 jackknife is used, i.e., one replicate per observation (or cluster).
+Ignored when \code{resample.method = "bootstrap"}.}
 
 \item{mc.min.iter}{Minimum number of iterations in MC-PLS algorithm.}
 
@@ -153,8 +168,8 @@ Only relevant when \code{mc.polyak.juditsky = TRUE}.}
 MC-PLS estimates?}
 
 \item{mc.delta.jacobian.k}{Integer number of Monte-Carlo Jacobians to average
-when computing delta-method standard errors. Defaults to
-one per 100 bootstrap resamples, with a minimum of 1.}
+when computing delta-method standard errors. If \code{NULL} (default), one
+per 100 resamples is used, with a minimum of 1.}
 
 \item{mc.fn.args}{Additional arguments to MC-PLS algorithm, mainly for controlling
 the step size.}
@@ -202,21 +217,21 @@ observed sample size, with at least one sample.}
 
 \item{verbose}{Should verbose output be printed?}
 
-\item{boot.optimize}{Logical; if \code{TRUE} and \code{bootstrap = TRUE}, applies
-the settings in \code{mc.boot.control} inside each bootstrap replicate (MC-PLS only),
-to speed up the bootstrap. If \code{FALSE}, each replicate uses the same settings
+\item{resample.optimize}{Logical; if \code{TRUE} and \code{resample = TRUE}, applies
+the settings in \code{mc.resample.control} inside each replicate (MC-PLS only),
+to speed up the resampling. If \code{FALSE}, each replicate uses the same settings
 as the main MC-PLS procedure. Only relevant when \code{mc.delta.se = FALSE}.}
 
-\item{boot.drop.inadmissible}{Logical; if \code{TRUE} and \code{bootstrap = TRUE},
-bootstrap replicates that yield an inadmissible solution (e.g. a Heywood case)
+\item{resample.drop.inadmissible}{Logical; if \code{TRUE} and \code{resample = TRUE},
+replicates that yield an inadmissible solution (e.g. a Heywood case)
 are discarded before computing standard errors, just like replicates where the
 estimation procedure fails outright. Defaults to \code{FALSE}, which keeps
 inadmissible replicates. In either case the number of inadmissible replicates
-is reported. Note that dropping inadmissible solutions conditions the bootstrap
+is reported. Note that dropping inadmissible solutions conditions the resampling
 distribution on well-behaved resamples and may bias the standard errors downward.}
 
-\item{mc.boot.control}{List of control parameters passed to the MC-PLS algorithm
-inside each bootstrap replicate when \code{boot.optimize = TRUE}. Fields which are
+\item{mc.resample.control}{List of control parameters passed to the MC-PLS algorithm
+inside each replicate when \code{resample.optimize = TRUE}. Fields which are
 not supplied take their default values:
 \describe{
   \item{\code{min.iter}, \code{max.iter}}{Defaults to \code{mc.min.iter} and \code{mc.max.iter}.}
@@ -246,7 +261,8 @@ used.}
 
 \item{cluster}{Optional character vector naming the cluster variable(s) in
 \code{data}. The cluster variables are stored alongside the (standardized)
-indicators, and bootstrapping resamples whole clusters instead of rows.
+indicators, and resampling (bootstrap or jackknife) resamples whole clusters
+instead of rows.
 Required for two-level models (a single cluster variable).}
 
 \item{inner.weights}{Character string selecting the inner weighting scheme
@@ -265,8 +281,9 @@ it has \code{level: 1} and \code{level: 2} blocks. Two-level models are
 estimated using an extension of the MC-PLSc estimator.
 The \code{mc.*} arguments (e.g., \code{mc.max.iter}, \code{mc.reps}) are used when they are
 specified, whereas arguments like \code{standardize}
-are (currently) not supported. Standard errors (\code{bootstrap = TRUE})
-are computed using the delta method.}
+are (currently) not supported. Standard errors (\code{resample = TRUE})
+are computed using the delta method, based on a cluster bootstrap. Jackknife
+resampling is not (yet) available for two-level models.}
 
 \item{level2.cov}{Two-level models only. How the (co-)variances of the
 variables at level 2 are computed. \code{"means"} uses the
@@ -278,11 +295,18 @@ within-cluster variation in the cluster means.}
 estimate the outer weights of the level 2 model (\code{approach.weights}
 applies to the level 1 model). Defaults to \code{"pca"}.}
 
+\item{bootstrap, boot.ncores, boot.ncpus, boot.parallel, boot.iseed, boot.optimize, boot.drop.inadmissible, mc.boot.control}{Deprecated aliases for \code{resample}, \code{resample.ncores},
+\code{resample.ncores}, \code{resample.parallel}, \code{resample.iseed},
+\code{resample.optimize}, \code{resample.drop.inadmissible}, and
+\code{mc.resample.control}, respectively.}
+
+\item{sample}{Deprecated alias for \code{boot.R}.}
+
 \item{...}{Internal arguments. For advanced users only.}
 }
 \value{
 A \code{PlsModel} object containing the estimated parameters, fit measures,
-  factor scores, and any bootstrap results (a \code{PlsMultilevelModel} object
+  factor scores, and any resampling results (a \code{PlsMultilevelModel} object
   for two-level models). Methods such as \code{summary()}, \code{coef()}, and
   \code{parameter_estimates()} can be applied to inspect the fit.
 }
@@ -308,7 +332,7 @@ tpb <- '
   BEH ~ INT + PBC
 '
 
-fit <- pls(tpb, TPB, bootstrap = TRUE)
+fit <- pls(tpb, TPB, resample = TRUE)
 summary(fit)
 }
 }

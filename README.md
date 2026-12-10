@@ -49,7 +49,7 @@ tpb <- '
   BEH ~ INT + PBC
 '
 
-fit <- pls(tpb, TPB, bootstrap = TRUE)
+fit <- pls(tpb, TPB, resample = TRUE)
 summary(fit)
 ```
 
@@ -68,7 +68,7 @@ tpb <- '
   BEH ~ INT + PBC
 '
 
-fit <- pls(tpb, TPB_Ordered, bootstrap = TRUE)
+fit <- pls(tpb, TPB_Ordered, resample = TRUE)
 summary(fit)
 ```
 
@@ -83,7 +83,7 @@ syntax <- '
     fb ~ w1 + w2
 '
 
-fit <- pls(syntax, data = randomSlopes, cluster = "cluster", bootstrap = TRUE)
+fit <- pls(syntax, data = randomSlopes, cluster = "cluster", resample = TRUE)
 summary(fit)
 ```
 
@@ -98,7 +98,7 @@ syntax <- '
     fb ~ w1 + w2
 '
 
-fit <- pls(syntax, data = randomSlopesOrdered, cluster = "cluster", bootstrap = TRUE)
+fit <- pls(syntax, data = randomSlopesOrdered, cluster = "cluster", resample = TRUE)
 summary(fit)
 ```
 
@@ -115,7 +115,7 @@ syntax <- '
     s1 + s2 ~ w1 + w2
 '
 
-fit <- pls(syntax, data = randomSlopes, cluster = "cluster", bootstrap = TRUE)
+fit <- pls(syntax, data = randomSlopes, cluster = "cluster", resample = TRUE)
 summary(fit)
 ```
 
@@ -132,7 +132,7 @@ syntax <- '
     s1 + s2 ~ w1 + w2
 '
 
-fit <- pls(syntax, data = randomSlopesOrdered, cluster = "cluster", bootstrap = TRUE)
+fit <- pls(syntax, data = randomSlopesOrdered, cluster = "cluster", resample = TRUE)
 summary(fit)
 ```
 
@@ -146,7 +146,7 @@ m <- '
   Y ~ X + Z + X:Z
 '
 
-fit <- pls(m, modsem::oneInt, bootstrap = TRUE)
+fit <- pls(m, modsem::oneInt, resample = TRUE)
 summary(fit)
 ```
 
@@ -160,6 +160,6 @@ m <- '
   Y ~ X + Z + X:Z
 '
 
-fit <- pls(m, oneIntOrdered, bootstrap = TRUE)
+fit <- pls(m, oneIntOrdered, resample = TRUE)
 summary(fit)
 ```

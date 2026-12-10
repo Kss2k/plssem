@@ -95,10 +95,10 @@ model <- "Survived ~ Age + Female + Age:Female"
 for (i in seq_len(m)) {
   fit.i <- pls(model, data = complete(imputations, i), # get the ith imputation
                ordered = "Survived",
-               bootstrap = TRUE,
+               resample = TRUE,
                boot.R = 100,
-               boot.parallel = "multicore", # Use parallel bootstrap
-               boot.ncores = 2L)
+               resample.parallel = "multicore", # Use parallel bootstrap
+               resample.ncores = 2L)
 
   COEF <- rbind(COEF, coef(fit.i))
   BOOT <- rbind(BOOT, boot(fit.i))

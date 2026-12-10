@@ -42,7 +42,7 @@ tpb <- '
 fit_tpb <- pls(
   tpb,
   data      = modsem::TPB,
-  bootstrap = TRUE,
+  resample  = TRUE,
   boot.R    = 50
 )
 summary(fit_tpb)

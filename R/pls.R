@@ -28,8 +28,19 @@ SE_NON_LINEAR_PROBIT_CORR_MAT <- FALSE
 #'   used for MC-PLS (including two-level models) and for models using \code{lmer}
 #'   as the path estimator, and \code{TRUE} otherwise.
 #'
-#' @param bootstrap Logical; if \code{TRUE}, nonparametric bootstrap standard errors
-#'   are computed with \code{boot.R} resamples.
+#' @param resample Logical; if \code{TRUE}, standard errors are computed by
+#'   resampling the data, using the method given by \code{resample.method}.
+#'
+#' @param resample.method Character string selecting the resampling method used
+#'   when \code{resample = TRUE}. \code{"bootstrap"} (default) draws \code{boot.R}
+#'   nonparametric bootstrap samples. \code{"jackknife"} refits the model once per
+#'   left-out observation (or cluster, see \code{cluster}), or once per left-out
+#'   group when \code{jack.groups} is specified.
+#'
+#' @param jack.groups Optional integer giving the number of jackknife replicates
+#'   when \code{resample.method = "jackknife"}. If \code{NULL} (default), the
+#'   delete-1 jackknife is used, i.e., one replicate per observation (or cluster).
+#'   Ignored when \code{resample.method = "bootstrap"}.
 #'
 #' @param ordered Optional character vector naming manifest indicators that
 #'   should be treated as ordered when computing polychoric correlations.
@@ -59,28 +70,23 @@ SE_NON_LINEAR_PROBIT_CORR_MAT <- FALSE
 #' @param max.iter.0_5 Maximum number of PLS iterations performed when estimating
 #'   the measurement and structural models.
 #'
-#' @param boot.ncores Integer: number of workers to be used for parallel bootstrapping.
-#'   Parallel bootstrapping is enabled when \code{boot.ncores > 1}.
+#' @param resample.ncores Integer: number of workers to be used for parallel
+#'   resampling. Parallel resampling is enabled when \code{resample.ncores > 1}.
 #'
-#' @param boot.ncpus Deprecated alias for \code{boot.ncores}.
-#'
-#' @param boot.parallel The type of parallel operation to be used (if any). The
-#'   default is \code{"no"}. \code{"multisession"} runs the bootstrap using multiple
+#' @param resample.parallel The type of parallel operation to be used (if any). The
+#'   default is \code{"no"}. \code{"multisession"} runs the resampling using multiple
 #'   background \code{R} sessions (works on all platforms), while \code{"multicore"}
 #'   uses forked processes (not available on Windows). \code{"snow"} is kept for
 #'   backwards compatibility and is treated as an alias for \code{"multisession"}.
 #'   Internally this is implemented using the \code{future} package 
 #'
 #' @param boot.R Integer giving the number of bootstrap resamples drawn when
-#'   \code{bootstrap = TRUE}.
+#'   \code{resample = TRUE} and \code{resample.method = "bootstrap"}.
 #'
-#' @param boot.iseed An integer to set the bootstrap seed. Or \code{NULL} if no
+#' @param resample.iseed An integer to set the resampling seed. Or \code{NULL} if no
 #'   reproducible results are needed. This works for both serial and parallel
-#'   settings. When \code{boot.iseed} is not \code{NULL}, \code{.Random.seed} (if it
+#'   settings. When \code{resample.iseed} is not \code{NULL}, \code{.Random.seed} (if it
 #'   exists) in the global environment is left untouched.
-#'
-#' @param sample DEPRECATED. Integer giving the number of bootstrap resamples drawn when
-#'   \code{bootstrap = TRUE}.
 #'
 #' @param mc.min.iter Minimum number of iterations in MC-PLS algorithm.
 #'
@@ -135,8 +141,8 @@ SE_NON_LINEAR_PROBIT_CORR_MAT <- FALSE
 #'   MC-PLS estimates?
 #'
 #' @param mc.delta.jacobian.k Integer number of Monte-Carlo Jacobians to average
-#'   when computing delta-method standard errors. Defaults to
-#'   one per 100 bootstrap resamples, with a minimum of 1.
+#'   when computing delta-method standard errors. If \code{NULL} (default), one
+#'   per 100 resamples is used, with a minimum of 1.
 #'
 #' @param mc.fn.args Additional arguments to MC-PLS algorithm, mainly for controlling
 #'   the step size.
@@ -158,21 +164,21 @@ SE_NON_LINEAR_PROBIT_CORR_MAT <- FALSE
 #'
 #' @param verbose Should verbose output be printed?
 #'
-#' @param boot.optimize Logical; if \code{TRUE} and \code{bootstrap = TRUE}, applies
-#'   the settings in \code{mc.boot.control} inside each bootstrap replicate (MC-PLS only),
-#'   to speed up the bootstrap. If \code{FALSE}, each replicate uses the same settings
+#' @param resample.optimize Logical; if \code{TRUE} and \code{resample = TRUE}, applies
+#'   the settings in \code{mc.resample.control} inside each replicate (MC-PLS only),
+#'   to speed up the resampling. If \code{FALSE}, each replicate uses the same settings
 #'   as the main MC-PLS procedure. Only relevant when \code{mc.delta.se = FALSE}.
 #'
-#' @param boot.drop.inadmissible Logical; if \code{TRUE} and \code{bootstrap = TRUE},
-#'   bootstrap replicates that yield an inadmissible solution (e.g. a Heywood case)
+#' @param resample.drop.inadmissible Logical; if \code{TRUE} and \code{resample = TRUE},
+#'   replicates that yield an inadmissible solution (e.g. a Heywood case)
 #'   are discarded before computing standard errors, just like replicates where the
 #'   estimation procedure fails outright. Defaults to \code{FALSE}, which keeps
 #'   inadmissible replicates. In either case the number of inadmissible replicates
-#'   is reported. Note that dropping inadmissible solutions conditions the bootstrap
+#'   is reported. Note that dropping inadmissible solutions conditions the resampling
 #'   distribution on well-behaved resamples and may bias the standard errors downward.
 #'
-#' @param mc.boot.control List of control parameters passed to the MC-PLS algorithm
-#'   inside each bootstrap replicate when \code{boot.optimize = TRUE}. Fields which are
+#' @param mc.resample.control List of control parameters passed to the MC-PLS algorithm
+#'   inside each replicate when \code{resample.optimize = TRUE}. Fields which are
 #'   not supplied take their default values:
 #'   \describe{
 #'     \item{\code{min.iter}, \code{max.iter}}{Defaults to \code{mc.min.iter} and \code{mc.max.iter}.}
@@ -202,7 +208,8 @@ SE_NON_LINEAR_PROBIT_CORR_MAT <- FALSE
 #'
 #' @param cluster Optional character vector naming the cluster variable(s) in
 #'   \code{data}. The cluster variables are stored alongside the (standardized)
-#'   indicators, and bootstrapping resamples whole clusters instead of rows.
+#'   indicators, and resampling (bootstrap or jackknife) resamples whole clusters
+#'   instead of rows.
 #'   Required for two-level models (a single cluster variable).
 #'
 #' @param inner.weights Character string selecting the inner weighting scheme
@@ -221,8 +228,9 @@ SE_NON_LINEAR_PROBIT_CORR_MAT <- FALSE
 #'   estimated using an extension of the MC-PLSc estimator.
 #'   The \code{mc.*} arguments (e.g., \code{mc.max.iter}, \code{mc.reps}) are used when they are
 #'   specified, whereas arguments like \code{standardize}
-#'   are (currently) not supported. Standard errors (\code{bootstrap = TRUE})
-#'   are computed using the delta method.
+#'   are (currently) not supported. Standard errors (\code{resample = TRUE})
+#'   are computed using the delta method, based on a cluster bootstrap. Jackknife
+#'   resampling is not (yet) available for two-level models.
 #'
 #' @param level2.cov Two-level models only. How the (co-)variances of the
 #'   variables at level 2 are computed. \code{"means"} uses the
@@ -234,10 +242,18 @@ SE_NON_LINEAR_PROBIT_CORR_MAT <- FALSE
 #'   estimate the outer weights of the level 2 model (\code{approach.weights}
 #'   applies to the level 1 model). Defaults to \code{"pca"}.
 #'
+#' @param bootstrap,boot.ncores,boot.ncpus,boot.parallel,boot.iseed,boot.optimize,boot.drop.inadmissible,mc.boot.control
+#'   Deprecated aliases for \code{resample}, \code{resample.ncores},
+#'   \code{resample.ncores}, \code{resample.parallel}, \code{resample.iseed},
+#'   \code{resample.optimize}, \code{resample.drop.inadmissible}, and
+#'   \code{mc.resample.control}, respectively.
+#'
+#' @param sample Deprecated alias for \code{boot.R}.
+#'
 #' @param ... Internal arguments. For advanced users only.
 #'
 #' @return A \code{PlsModel} object containing the estimated parameters, fit measures,
-#'   factor scores, and any bootstrap results (a \code{PlsMultilevelModel} object
+#'   factor scores, and any resampling results (a \code{PlsMultilevelModel} object
 #'   for two-level models). Methods such as \code{summary()}, \code{coef()}, and
 #'   \code{parameter_estimates()} can be applied to inspect the fit.
 #'
@@ -259,7 +275,7 @@ SE_NON_LINEAR_PROBIT_CORR_MAT <- FALSE
 #'   BEH ~ INT + PBC
 #' '
 #'
-#' fit <- pls(tpb, TPB, bootstrap = TRUE)
+#' fit <- pls(tpb, TPB, resample = TRUE)
 #' summary(fit)
 #' }
 #' @export
@@ -267,7 +283,7 @@ pls <- function(syntax,
                 data,
                 standardize = TRUE,
                 consistent = NULL,
-                bootstrap = FALSE,
+                resample = FALSE,
                 ordered = NULL,
                 missing = c("listwise", "mean", "kNN"),
                 knn.k = 5,
@@ -275,12 +291,12 @@ pls <- function(syntax,
                 probit = NULL,
                 tolerance = 1e-5,
                 max.iter.0_5 = 500L,
-                boot.ncores = 1L,
-                boot.ncpus = NULL,
-                boot.parallel = c("no", "multicore", "multisession", "snow"),
+                resample.method = c("bootstrap", "jackknife"),
+                resample.ncores = 1L,
+                resample.parallel = c("no", "multicore", "multisession", "snow"),
+                resample.iseed = NULL,
                 boot.R = 500L,
-                boot.iseed = NULL,
-                sample = NULL,
+                jack.groups = NULL,
                 mc.min.iter = 50L,
                 mc.max.iter = 1000L,
                 mc.reps = 20000L,
@@ -289,7 +305,7 @@ pls <- function(syntax,
                 mc.pj.extrapolate = TRUE,
                 mc.tol = if (mc.polyak.juditsky) 0.0001 else 0.001,
                 mc.delta.se = TRUE,
-                mc.delta.jacobian.k = max(floor(boot.R / 100L), 1),
+                mc.delta.jacobian.k = NULL,
                 mc.fn.args = list(),
                 mc.rescov = c("auto", "reduced", "full"),
                 mc.diag.secant = FALSE,
@@ -297,9 +313,9 @@ pls <- function(syntax,
                 mc.small.sample.max.k = 100L,
                 mc.small.sample.point.estimate = c("median", "mean"),
                 verbose = interactive(),
-                boot.optimize = TRUE,
-                boot.drop.inadmissible = FALSE,
-                mc.boot.control = list(),
+                resample.optimize = TRUE,
+                resample.drop.inadmissible = FALSE,
+                mc.resample.control = list(),
                 reliabilities = NULL,
                 default.path.estimator = c("ols", "gls", "lmer"),
                 cluster = NULL,
@@ -308,10 +324,23 @@ pls <- function(syntax,
                 mlm = NULL,
                 level2.cov = c("muml", "means"),
                 level2.approach.weights = c("pca", "pls"),
+                bootstrap = NULL,
+                boot.ncores = NULL,
+                boot.ncpus = NULL,
+                boot.parallel = NULL,
+                boot.iseed = NULL,
+                boot.optimize = NULL,
+                boot.drop.inadmissible = NULL,
+                mc.boot.control = NULL,
+                sample = NULL,
                 ...) {
 
-  missing       <- match.arg(tolower(missing), c("listwise", "mean", "knn"))
-  boot.parallel <- match.arg(tolower(boot.parallel), c("no", "multicore", "multisession", "snow"))
+  deprecated <- resolveDeprecatedArgs(environment(), DEPRECATED_RESAMPLE_ARGS)
+  for (msg in deprecated) pls_msg_warn(msg) # warn here, for the header of messages
+
+  missing           <- match.arg(tolower(missing), c("listwise", "mean", "knn"))
+  resample.method   <- match.arg(tolower(resample.method), c("bootstrap", "jackknife"))
+  resample.parallel <- match.arg(tolower(resample.parallel), c("no", "multicore", "multisession", "snow"))
   default.path.estimator <- match.arg(tolower(default.path.estimator), c("ols", "gls", "lmer"))
   inner.weights    <- match.arg(tolower(inner.weights), c("path", "centroid", "factorial"))
   approach.weights <- match.arg(tolower(approach.weights), c("pls", "pca"))
@@ -319,15 +348,15 @@ pls <- function(syntax,
   level2.approach.weights <- match.arg(tolower(level2.approach.weights), c("pca", "pls"))
   mc.small.sample.point.estimate <- match.arg(tolower(mc.small.sample.point.estimate), c("median", "mean"))
 
-  if (!is.null(boot.ncpus)) {
-    pls_msg_warn("The `boot.ncpus` argument is deprecated; please use `boot.ncores` instead.")
-    boot.ncores <- boot.ncpus
-  }
+  supplied <- names(as.list(match.call()))[-1L]
 
-  if (!is.null(sample)) {
-    pls_msg_warn("The sample argument is deprecated, please use the boot.R argument instead!")
-    boot.R <- sample
-  }
+  pls_warnif(isTRUE(resample) && resample.method == "bootstrap" && "jack.groups" %in% supplied,
+    "`jack.groups` is ignored when `resample.method = \"bootstrap\"`."
+  )
+
+  pls_warnif(isTRUE(resample) && resample.method == "jackknife" && "boot.R" %in% supplied,
+    "`boot.R` is ignored when `resample.method = \"jackknife\"`."
+  )
 
   # Two-level (multilevel) models are estimated by `mpls()`
   is.mlm.syntax <- isMultilevelSyntax(syntax)
@@ -348,7 +377,9 @@ pls <- function(syntax,
       "`cluster` must be specified for two-level (multilevel) models!"
     )
 
-    supplied <- names(as.list(match.call()))[-1L]
+    pls_stopif(isTRUE(resample) && resample.method == "jackknife",
+      "Jackknife resampling is not available for two-level models (yet)!"
+    )
 
     unsupported <- intersect(supplied, MLM_UNSUPPORTED_ARGS)
     pls_warnif(length(unsupported),
@@ -356,7 +387,7 @@ pls <- function(syntax,
       paste0("`", unsupported, "`", collapse = ", ")
     )
 
-    boot.parallel <- if (boot.parallel == "snow") "multisession" else boot.parallel
+    resample.parallel <- if (resample.parallel == "snow") "multisession" else resample.parallel
 
     args <- list(
       syntax                  = syntax,
@@ -364,11 +395,11 @@ pls <- function(syntax,
       cluster                 = cluster,
       ordered                 = ordered,
       verbose                 = verbose,
-      bootstrap               = bootstrap,
+      bootstrap               = resample,
       boot.R                  = boot.R,
-      boot.parallel           = boot.parallel,
-      boot.ncores             = boot.ncores,
-      boot.iseed              = boot.iseed,
+      boot.parallel           = resample.parallel,
+      boot.ncores             = resample.ncores,
+      boot.iseed              = resample.iseed,
       level2.cov              = level2.cov,
       level2.approach.weights = level2.approach.weights
     )
@@ -381,6 +412,9 @@ pls <- function(syntax,
 
     for (arg in forward)
       args[[MLM_PLS_ARGS[[arg]]]] <- get(arg)
+
+    if (is.null(mc.delta.jacobian.k))
+      args$delta.jacobian.k <- max(floor(boot.R / 100L), 1)
 
     if (isTRUE(mc.fixed.seed))
       args$rng.seed <- floor(stats::runif(1L, min = 0, max = 9999999))
@@ -420,14 +454,16 @@ pls <- function(syntax,
     mc.small.sample.max.k          = mc.small.sample.max.k,
     mc.small.sample.point.estimate = mc.small.sample.point.estimate,
     verbose                        = verbose,
-    bootstrap                      = bootstrap,
-    boot.ncores                    = boot.ncores,
-    boot.parallel                  = boot.parallel,
+    resample                       = resample,
+    resample.method                = resample.method,
+    resample.ncores                = resample.ncores,
+    resample.parallel              = resample.parallel,
+    resample.iseed                 = resample.iseed,
+    resample.optimize              = resample.optimize,
+    resample.drop.inadmissible     = resample.drop.inadmissible,
+    mc.resample.control            = mc.resample.control,
     boot.R                         = boot.R,
-    boot.iseed                     = boot.iseed,
-    boot.optimize                  = boot.optimize,
-    boot.drop.inadmissible         = boot.drop.inadmissible,
-    mc.boot.control                = mc.boot.control,
+    jack.groups                    = jack.groups,
     knn.k                          = knn.k,
     reliabilities                  = reliabilities,
     default.path.estimator         = default.path.estimator,
@@ -439,11 +475,11 @@ pls <- function(syntax,
 
   model <- estimatePLS(model = model)
 
-  if (isTRUE(modelInfo(model)$boot$bootstrap)) {
+  if (isTRUE(modelInfo(model)$boot$resample)) {
     boot <- tryCatch(
       bootstrap(model),
       error = \(e) {
-        pls_msg_warn(paste0("Bootstrapping FAILED!\nMessage: ", conditionMessage(e)))
+        pls_msg_warn(paste0("Resampling FAILED!\nMessage: ", conditionMessage(e)))
         NULL
       }
     )
@@ -464,6 +500,38 @@ pls <- function(syntax,
   model
 }
 
+
+
+DEPRECATED_RESAMPLE_ARGS <- c(
+  bootstrap              = "resample",
+  boot.ncores            = "resample.ncores",
+  boot.ncpus             = "resample.ncores",
+  boot.parallel          = "resample.parallel",
+  boot.iseed             = "resample.iseed",
+  boot.optimize          = "resample.optimize",
+  boot.drop.inadmissible = "resample.drop.inadmissible",
+  mc.boot.control        = "mc.resample.control",
+  sample                 = "boot.R"
+)
+
+
+# Deprecated arguments default to `NULL`, such that we can tell whether they
+# were supplied. If so, the value is assigned to the new argument in `env`.
+# Returns the deprecation messages.
+resolveDeprecatedArgs <- function(env, map) {
+  msgs <- character(0L)
+
+  for (old in names(map)) {
+    val <- get(old, envir = env, inherits = FALSE)
+    if (is.null(val)) next
+
+    new  <- map[[old]]
+    msgs <- c(msgs, sprintf("The `%s` argument is deprecated; please use `%s` instead.", old, new))
+    assign(new, val, envir = env)
+  }
+
+  msgs
+}
 
 resetPLS_ModelLowerOrder <- function(model, hard.reset = FALSE) {
   resetModelStatusLowerOrder(model, hard.reset = hard.reset)

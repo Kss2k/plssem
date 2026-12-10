@@ -40,12 +40,12 @@ m_linear <- "Survived ~ Age + Female"
 
 fit_linear <- pls(
   m_linear,
-  data          = titanic,
-  ordered       = "Survived",
-  boot.R        = 50,
-  bootstrap     = TRUE,
-  boot.parallel = "multicore",
-  boot.ncores   = 2
+  data              = titanic,
+  ordered           = "Survived",
+  boot.R            = 50,
+  resample          = TRUE,
+  resample.parallel = "multicore",
+  resample.ncores   = 2
 )
 
 summary(fit_linear)
@@ -68,12 +68,12 @@ m_int <- "Survived ~ Age + Female + Age:Female"
 
 fit_int <- pls(
   m_int,
-  data          = titanic,
-  ordered       = "Survived",
-  boot.R        = 50,
-  bootstrap     = TRUE,
-  boot.parallel = "multicore",
-  boot.ncores   = 2
+  data              = titanic,
+  ordered           = "Survived",
+  boot.R            = 50,
+  resample          = TRUE,
+  resample.parallel = "multicore",
+  resample.ncores   = 2
 )
 
 summary(fit_int)

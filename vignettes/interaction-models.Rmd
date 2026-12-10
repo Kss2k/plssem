@@ -39,7 +39,7 @@ m <- '
 fit_cont <- pls(
   m,
   data      = modsem::oneInt,
-  bootstrap = TRUE,
+  resample  = TRUE,
   boot.R    = 50
 )
 summary(fit_cont)
@@ -51,7 +51,7 @@ summary(fit_cont)
 fit_ord <- pls(
   m,
   data      = oneIntOrdered,
-  bootstrap = TRUE,
+  resample  = TRUE,
   boot.R    = 50,
   ordered   = colnames(oneIntOrdered) # explicitly specify variables as ordered
 )

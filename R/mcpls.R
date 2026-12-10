@@ -11,7 +11,7 @@ mcpls <- function(
   polyak.juditsky             = fit0@info$mc.args$polyak.juditsky,
   fn.args                     = fit0@info$mc.args$fn.args,
   pj.extrapolate              = fit0@info$mc.args$pj.extrapolate,
-  delta.jacobian              = fit0@info$mc.args$delta.se && fit0@info$boot$bootstrap,
+  delta.jacobian              = fit0@info$mc.args$delta.se && fit0@info$boot$resample,
   delta.fixed.seed            = TRUE,
   delta.jacobian.k            = fit0@info$mc.args$delta.jacobian.k,
   diag.secant                 = fit0@info$mc.args$diag.secant,
@@ -261,7 +261,7 @@ mcpls <- function(
   if (delta.jacobian) {
 
     if (is.null(delta.jacobian.k))
-      delta.jacobian.k <- max(floor(fit0@info$boot$R / 100), 1)
+      delta.jacobian.k <- max(floor(getNumberOfResamples(fit0) / 100), 1)
 
     pls_stopif(
       !length(delta.jacobian.k) || !is.finite(delta.jacobian.k[1L]) ||

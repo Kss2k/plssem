@@ -42,7 +42,7 @@ fit_two_level_cont <- pls(
   two_level_model,
   data      = randomSlopes,
   cluster   = "cluster",
-  bootstrap = TRUE,
+  resample  = TRUE,
   boot.R    = 50
 )
 summary(fit_two_level_cont)
@@ -55,7 +55,7 @@ fit_two_level_ord <- pls(
   two_level_model,
   data      = randomSlopesOrdered,
   cluster   = "cluster",
-  bootstrap = TRUE,
+  resample  = TRUE,
   boot.R    = 50,
   ordered   = colnames(randomSlopesOrdered) # explicitly specify variables as ordered
 )
@@ -87,7 +87,7 @@ fit_slopes_cont <- pls(
   slopes_model,
   data      = randomSlopes,
   cluster   = "cluster",
-  bootstrap = TRUE,
+  resample  = TRUE,
   boot.R    = 50
 )
 summary(fit_slopes_cont)
@@ -100,7 +100,7 @@ fit_slopes_ord <- pls(
   slopes_model,
   data      = randomSlopesOrdered,
   cluster   = "cluster",
-  bootstrap = TRUE,
+  resample  = TRUE,
   boot.R    = 50,
   ordered   = colnames(randomSlopesOrdered) # explicitly specify variables as ordered
 )

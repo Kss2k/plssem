@@ -18,7 +18,7 @@ library(plssem)
 ```
 
 This vignette shows how to run bootstrap standard errors in parallel using
-`boot.ncores` and `boot.parallel`.
+`resample.ncores` and `resample.parallel`.
 
 ## Example model (ordered indicators)
 
@@ -32,7 +32,7 @@ m <- '
 '
 ```
 
-## All platforms: multisession (`boot.parallel = "multisession"`)
+## All platforms: multisession (`resample.parallel = "multisession"`)
 
 Use `"multisession"` to run the bootstrap across multiple background R sessions
 (works on Windows/macOS/Linux). `"snow"` is an alias for `"multisession"`.
@@ -40,31 +40,31 @@ Use `"multisession"` to run the bootstrap across multiple background R sessions
 ```{r boot-windows, eval = FALSE}
 fit_ms <- pls(
   m,
-  data          = oneIntOrdered,
-  ordered       = colnames(oneIntOrdered),
-  bootstrap     = TRUE,
-  boot.R        = 500,
-  boot.ncores   = 2,
-  boot.parallel = "multisession",
-  boot.iseed    = 123
+  data              = oneIntOrdered,
+  ordered           = colnames(oneIntOrdered),
+  resample          = TRUE,
+  boot.R            = 500,
+  resample.ncores   = 2,
+  resample.parallel = "multisession",
+  resample.iseed    = 123
 )
 summary(fit_ms)
 ```
 
-## Linux: forked processes (`boot.parallel = "multicore"`)
+## Linux: forked processes (`resample.parallel = "multicore"`)
 
 Use `"multicore"` on Linux (forking; not available on Windows).
 
 ```{r boot-linux, eval = FALSE}
 fit_linux <- pls(
   m,
-  data          = oneIntOrdered,
-  ordered       = colnames(oneIntOrdered),
-  bootstrap     = TRUE,
-  boot.R        = 500,
-  boot.ncores   = 2,
-  boot.parallel = "multicore",
-  boot.iseed    = 123
+  data              = oneIntOrdered,
+  ordered           = colnames(oneIntOrdered),
+  resample          = TRUE,
+  boot.R            = 500,
+  resample.ncores   = 2,
+  resample.parallel = "multicore",
+  resample.iseed    = 123
 )
 summary(fit_linux)
 ```

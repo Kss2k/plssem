@@ -310,7 +310,7 @@ setMethod("is_mcpls", "PlsModel", function(object) {
 #'   Y ~ X + Z + X:Z
 #' "
 #'
-#' fit <- pls(m, oneInt, bootstrap = TRUE, boot.R = 50)
+#' fit <- pls(m, oneInt, resample = TRUE, boot.R = 50)
 #' boot(fit)
 #'
 #' @export
@@ -341,7 +341,7 @@ setMethod("boot", "PlsModel", function(object) {
 #'   Y ~ X + Z + X:Z
 #' "
 #'
-#' fit <- pls(m, oneInt, bootstrap = TRUE, boot.R = 50)
+#' fit <- pls(m, oneInt, resample = TRUE, boot.R = 50)
 #' pls_boot(fit)
 #'
 #' @export
@@ -501,7 +501,7 @@ setMethod("pls_implied_joint_corr", "PlsModel",
 #'   BEH ~ INT + PBC + INT:PBC
 #' '
 #'
-#' fit <- pls(tpb, modsem::TPB, bootstrap = TRUE, boot.R = 50)
+#' fit <- pls(tpb, modsem::TPB, resample = TRUE, boot.R = 50)
 #' unstandardized_estimates(fit)
 #' @export
 setGeneric(

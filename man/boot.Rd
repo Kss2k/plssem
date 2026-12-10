@@ -33,7 +33,7 @@ m <- "
   Y ~ X + Z + X:Z
 "
 
-fit <- pls(m, oneInt, bootstrap = TRUE, boot.R = 50)
+fit <- pls(m, oneInt, resample = TRUE, boot.R = 50)
 boot(fit)
 
 }

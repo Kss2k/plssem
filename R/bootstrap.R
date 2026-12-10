@@ -1,15 +1,19 @@
 bootstrap <- function(model,
-                      zero.tol = 1e-10,
-                      verbose  = model@info$verbose,
-                      parallel = model@info$boot$parallel,
-                      ncores   = model@info$boot$ncores,
-                      R        = model@info$boot$R,
-                      iseed    = model@info$boot$iseed,
+                      zero.tol        = 1e-10,
+                      verbose         = model@info$verbose,
+                      parallel        = model@info$boot$parallel,
+                      ncores          = model@info$boot$ncores,
+                      R               = getNumberOfResamples(model),
+                      iseed           = model@info$boot$iseed,
+                      resample.method = model@info$boot$method,
                       drop.inadmissible = isTRUE(model@info$boot$drop.inadmissible)) {
 
   if (is.null(parallel)) parallel <- "no"
   parallel <- match.arg(parallel, c("no", "multicore", "multisession", "snow"))
   if (parallel == "snow") parallel <- "multisession"
+
+  if (is.null(resample.method)) resample.method <- "bootstrap"
+  method.label <- if (resample.method == "jackknife") "Jackknife" else "Bootstrap"
 
   data        <- model@data
   cluster     <- model@info$cluster
@@ -18,7 +22,7 @@ bootstrap <- function(model,
   ordered     <- model@info$ordered
   results     <- vector("list", R)
   mc.delta.se <- model@info$mc.args$delta.se
-
+ 
   # Check misspecified user arguments
   checkBootParallelArgs(parallel = parallel, ncores = ncores)
 
@@ -30,12 +34,12 @@ bootstrap <- function(model,
   }
 
   # The base fit may itself be inadmissible. Reset the admissibility status on
-  # the template such that the bootstraps don't inherit the inadmissibility flag
+  # the template such that the replicates don't inherit the inadmissibility flag
   isAdmissible(baseModel, recursive = TRUE) <- TRUE
 
   boot.optimize <- isTRUE(model@info$boot$optimize)
   mc.boot.control <- prepMCBootControl(
-    boot.control  = model@info$boot$mc.boot.control,
+    boot.control  = model@info$boot$mc.resample.control,
     boot.optimize = boot.optimize,
     model         = model
   )
@@ -65,9 +69,16 @@ bootstrap <- function(model,
 
   .bootf <- function(i) {
     tryCatch({
-      sampleData <- resample(data, cluster = cluster)
-      sampleS    <- getCorrMat(sampleData, ordered = ordered, probit = is.probit)
-      model.b    <- baseModel
+      sampleData <- resample(
+        X               = data,
+        resample.method = resample.method,
+        cluster         = cluster,
+        .i              = i,
+        partition       = jack.partition
+      )
+
+      sampleS <- getCorrMat(sampleData, ordered = ordered, probit = is.probit)
+      model.b <- baseModel
 
       # The proportions must be computed before re-standardizing the data
       model.b@thresholdStruct <- updateThresholds(updateProportions(
@@ -122,7 +133,7 @@ bootstrap <- function(model,
 
     }, error = \(e) {
       pls_msg_warn(
-        paste0("Bootstrap replicate ", i, " failed: ", conditionMessage(e))
+        paste0(method.label, " replicate ", i, " failed: ", conditionMessage(e))
       )
 
       out <- c(parTemplate, probsTemplate + NA_real_)
@@ -163,7 +174,27 @@ bootstrap <- function(model,
     }
   }
 
-  if (verbose) pls_msg_note("Bootstrapping...")
+  # Restore the RNG state of the caller, which is reset by the jackknife
+  # partition below, and by `runMcReplicates()` when running serially
+  on.exit({
+    if (is.null(temp.seed)) {
+      if (exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE))
+        rm(".Random.seed", envir = .GlobalEnv)
+
+    } else if (!identical(temp.seed, NA)) {
+      assign(".Random.seed", temp.seed, envir = .GlobalEnv)
+    }
+  }, add = TRUE)
+
+  # The jackknife groups must be the same for all replicates (and workers),
+  # so the (random) partition is drawn once, here
+  jack.partition <- NULL
+  if (resample.method == "jackknife") {
+    set.seed(iseed)
+    jack.partition <- getJackknifePartition(data, cluster = cluster, n.groups = R)
+  }
+
+  if (verbose) pls_msg_note(paste0(method.label, "..."))
 
   results <- runMcReplicates(
     R        = R,
@@ -172,7 +203,7 @@ bootstrap <- function(model,
     ncores   = ncores,
     verbose  = verbose,
     iseed    = iseed,
-    label    = "Bootstrap"
+    label    = method.label
   )
 
   ids <- vapply(results, FUN.VALUE = integer(1L), FUN = \(x) attr(x, "id"))
@@ -186,13 +217,13 @@ bootstrap <- function(model,
   if (n.inadmissible) {
     verb <- if (drop.inadmissible) "Dropped" else "Kept"
     pls_msg_warn(sprintf(
-      "%s %d (out of %d) bootstrap replicate(s) with inadmissible solutions.",
-      verb, n.inadmissible, R
+      "%s %d (out of %d) %s replicate(s) with inadmissible solutions.",
+      verb, n.inadmissible, R, tolower(method.label)
     ))
   }
 
   pls_warnif(drop.inadmissible && (R - n.inadmissible) < 2L,
-    "Fewer than 2 admissible bootstrap replicates remain after dropping",
+    sprintf("Fewer than 2 admissible %s replicates remain after dropping", tolower(method.label)),
     "inadmissible solutions; standard errors cannot be estimated reliably."
   )
 
@@ -200,7 +231,16 @@ bootstrap <- function(model,
   rownames(resultsMat) <- ids
   colnames(resultsMat) <- c(names(combinedModel(model)@params$values), names(probsTemplate))
 
-  vcov.joint <- stats::cov(resultsMat, use = "complete.obs")
+  # `stats::cov()` divides by R - 1, whereas the jackknife variance is
+  # (R - 1) / R * sum((theta_i - theta_bar)^2). Failed (and dropped)
+  # replicates are excluded, so R is the number of complete replicates.
+  scale.factor <- 1
+  if (resample.method == "jackknife") {
+    R.complete   <- sum(stats::complete.cases(resultsMat))
+    scale.factor <- (R.complete - 1)^2 / R.complete
+  }
+
+  vcov.joint <- scale.factor * stats::cov(resultsMat, use = "complete.obs")
   par.names <- names(combinedModel(model)@params$values)
   vcov <- vcov.joint[par.names, par.names, drop = FALSE]
 
@@ -312,14 +352,14 @@ bootstrap <- function(model,
 checkBootParallelArgs <- function(parallel, ncores) {
   pls_warnif(
     parallel != "no" && ncores <= 1L,
-    "The `boot.ncores` argument has to be larger than 1 for parallel",
-    "bootstrapping to be enabled! Try `boot.ncores = 2`"
+    "The `resample.ncores` argument has to be larger than 1 for parallel",
+    "resampling to be enabled! Try `resample.ncores = 2`"
   )
 
   pls_warnif(
     parallel == "no" && ncores > 1L,
-    'The `boot.parallel` must be "multicore" or "multisession" for parallel',
-    'bootstrapping to be enabled! Try `boot.parallel="multisession"`'
+    'The `resample.parallel` must be "multicore" or "multisession" for parallel',
+    'resampling to be enabled! Try `resample.parallel="multisession"`'
   )
 }
 
@@ -385,7 +425,78 @@ restandardizeDataMatrix <- function(X) {
 }
 
 
-resample <- function(X, n.out = NROW(X), cluster = NULL, replace = TRUE) {
+# Number of replicates: `boot.R` for the bootstrap, whereas for the jackknife
+# it is the number of observations (or clusters), or `jack.groups` if smaller.
+getNumberOfResamples <- function(model) {
+  info <- model@info$boot
+
+  if (!identical(info$method, "jackknife"))
+    return(info$R)
+
+  n.units <- max(getJackknifeUnits(model@data, cluster = model@info$cluster))
+  min(n.units, info$jack.groups)
+}
+
+
+resample <- function(X, resample.method = c("bootstrap", "jackknife"), ...) {
+  resample.method <- match.arg(
+    tolower(resample.method), c("bootstrap", "jackknife")
+  )
+
+  switch(resample.method,
+    bootstrap = resampleBootstrap(X = X, ...),
+    jackknife = resampleJackknife(X = X, ...)
+  )
+}
+
+
+resampleJackknife <- function(X, .i, cluster = NULL, partition = NULL, ...) {
+  units <- getJackknifeUnits(X, cluster = cluster)
+  if (is.null(partition)) partition <- seq_len(max(units)) # delete-1
+
+  pls_stopif(.i > max(partition), ".i is larger than the number of jackknife groups!")
+
+  keep <- partition[units] != .i
+  Y    <- X[keep, , drop = FALSE]
+
+  cluster.df <- attr(X, "cluster")
+  if (!is.null(cluster.df))
+    attr(Y, "cluster") <- cluster.df[keep, , drop = FALSE]
+
+  Y
+}
+
+
+# Index of the unit (observation or cluster) of each row in `X`
+getJackknifeUnits <- function(X, cluster = NULL) {
+  if (is.null(cluster))
+    return(seq_len(NROW(X)))
+
+  pls_stopif(length(cluster) > 1L,
+    "jackknife resampling of multiple cluster variables is not implemented (yet)!"
+  )
+
+  cluster.vals <- attr(X, "cluster")[, cluster, drop = TRUE]
+  pls_stopif(NROW(cluster.vals) != NROW(X), "Cluster must be of same length as data!")
+
+  match(cluster.vals, sort(unique(cluster.vals)))
+}
+
+
+# Assigns each unit (observation or cluster) to one of `n.groups` groups. If
+# there are as many groups as units we get the delete-1 jackknife, otherwise
+# the units are randomly partitioned into (roughly) equally sized groups.
+getJackknifePartition <- function(X, cluster = NULL, n.groups) {
+  n.units <- max(getJackknifeUnits(X, cluster = cluster))
+
+  if (n.groups >= n.units)
+    return(seq_len(n.units))
+
+  sample(rep_len(seq_len(n.groups), n.units))
+}
+
+
+resampleBootstrap <- function(X, n.out = NROW(X), cluster = NULL, replace = TRUE, ...) {
   if (is.null(cluster)) {
     idx <- sample(NROW(X), size = n.out, replace = replace)
     return(X[idx, , drop = FALSE])
@@ -460,7 +571,7 @@ prepMCBootControl <- function(boot.control, boot.optimize, model) {
 
   unknown <- setdiff(names(boot.control), names(control))
   pls_warnif(length(unknown),
-    "Ignoring unknown field(s) in `mc.boot.control`:",
+    "Ignoring unknown field(s) in `mc.resample.control`:",
     paste0(unknown, collapse = ", ")
   )
 

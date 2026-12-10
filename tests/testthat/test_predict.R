@@ -8,7 +8,7 @@ testthat::test_that("pls_predict works for continuous models", {
     f ~ x1 + x2 + x3 + w1 + w2
   "
 
-  fit <- pls(syntax, data = data, bootstrap = FALSE)
+  fit <- pls(syntax, data = data, resample = FALSE)
 
   for (approach in c("earliest", "direct")) {
     for (bm in c("r2", "rmse", "mae", "q2", "q2_predict")) {
@@ -59,7 +59,7 @@ testthat::test_that("pls_predict works for ordinal (non-MCPLS) models", {
     f ~ x1 + x2 + x3 + w1 + w2
   "
 
-  fit <- pls(syntax, data = data, ordered = ordered, bootstrap = FALSE, mcpls = FALSE)
+  fit <- pls(syntax, data = data, ordered = ordered, resample = FALSE, mcpls = FALSE)
 
   for (approach in c("earliest", "direct")) {
     for (bm in c("r2", "rmse", "mae", "q2_predict", "acc", "ord_mae")) {
@@ -121,7 +121,7 @@ testthat::test_that("pls_predict works for MC-PLS ordinal interaction models", {
     syntax,
     data = data,
     ordered = ordered,
-    bootstrap = FALSE,
+    resample = FALSE,
     mc.min.iter = 2L,
     mc.max.iter = 10L,
     mc.reps = 200L,

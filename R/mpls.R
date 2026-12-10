@@ -1459,6 +1459,7 @@ MLM_PLS_ARGS <- c(
 
 MLM_UNSUPPORTED_ARGS <- c(
   "standardize", "mcpls", "probit",
-  "reliabilities", "mc.rescov", "mc.delta.se", "boot.optimize",
-  "boot.drop.inadmissible", "mc.boot.control"
+  "reliabilities", "mc.rescov", "mc.delta.se", "resample.optimize",
+  "resample.drop.inadmissible", "mc.resample.control", "jack.groups",
+  "boot.optimize", "boot.drop.inadmissible", "mc.boot.control" # deprecated
 )

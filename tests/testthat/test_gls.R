@@ -52,6 +52,6 @@ testthat::expect_no_error({
   fit <- pls(tpb, TPB)
   summary(fit)
 
-  fit <- pls(tpb, TPB, mcpls=TRUE, bootstrap=TRUE)
+  fit <- pls(tpb, TPB, mcpls=TRUE, resample=TRUE)
   summary(fit)
 })

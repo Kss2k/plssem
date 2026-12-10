@@ -36,7 +36,7 @@ m <- '
   Y ~ X + Z + X:Z + X:X
 '
 
-fit <- pls(m, modsem::oneInt, bootstrap = TRUE, boot.R = 100)
+fit <- pls(m, modsem::oneInt, resample = TRUE, boot.R = 100)
 summary(fit, unstandardized = TRUE)
 ```
 

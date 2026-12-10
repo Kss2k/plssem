@@ -15,7 +15,7 @@ tpb <- '
 
 
 testthat::expect_no_error({
-  fit <- pls(tpb, modsem::TPB, bootstrap = TRUE, boot.R = 1000)
+  fit <- pls(tpb, modsem::TPB, resample = TRUE, boot.R = 1000)
   summary(fit)
 })
 
@@ -34,7 +34,7 @@ tpb <- '
 '
 
 testthat::expect_no_error({
-  fit <- pls(tpb, TPB_Ordered, bootstrap = TRUE)
+  fit <- pls(tpb, TPB_Ordered, resample = TRUE)
   summary(fit)
 })
 

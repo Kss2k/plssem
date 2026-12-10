@@ -97,23 +97,27 @@ initModelMcArgs <- function(min.iter,
 }
 
 
-initModelBootInfo <- function(bootstrap,
+initModelBootInfo <- function(resample,
+                              method,
                               ncores,
                               parallel,
                               R,
+                              jack.groups,
                               iseed,
                               optimize,
                               drop.inadmissible,
-                              mc.boot.control) {
+                              mc.resample.control) {
   list(
-    bootstrap         = bootstrap,
-    ncores            = ncores,
-    parallel          = parallel,
-    R                 = R,
-    iseed             = iseed,
-    optimize          = optimize,
-    drop.inadmissible = drop.inadmissible,
-    mc.boot.control   = mc.boot.control
+    resample            = resample,
+    method              = method,
+    ncores              = ncores,
+    parallel            = parallel,
+    R                   = R,
+    jack.groups         = jack.groups,
+    iseed               = iseed,
+    optimize            = optimize,
+    drop.inadmissible   = drop.inadmissible,
+    mc.resample.control = mc.resample.control
   )
 }
 

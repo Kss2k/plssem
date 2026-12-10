@@ -10,15 +10,15 @@ m <- '
 '
 
 testthat::expect_no_error({
-  fit <- pls(m, modsem::oneInt, bootstrap = FALSE, boot.R = 100,
-             boot.parallel = "snow", boot.ncores = 1)
+  fit <- pls(m, modsem::oneInt, resample = FALSE, boot.R = 100,
+             resample.parallel = "snow", resample.ncores = 1)
   summary(fit, unstandardized = TRUE)
 })
 
 
 testthat::expect_no_error({
-  fit <- pls(m, oneIntOrdered, bootstrap = TRUE, boot.R = 500,
-             boot.parallel = "multicore", boot.ncores = 4)
+  fit <- pls(m, oneIntOrdered, resample = TRUE, boot.R = 500,
+             resample.parallel = "multicore", resample.ncores = 4)
   summary(fit, unstandardized = TRUE)
 })
 

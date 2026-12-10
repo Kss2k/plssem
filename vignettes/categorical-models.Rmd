@@ -40,7 +40,7 @@ tpb <- '
 fit_cat <- pls(
   tpb,
   data      = TPB_Ordered,
-  bootstrap = TRUE,
+  resample  = TRUE,
   boot.R    = 50,
   ordered   = colnames(TPB_Ordered) # explicitly specify ordered variables
 )

@@ -29,7 +29,7 @@ model <- '
 
 set.seed(23124)
 testthat::expect_no_error({
-  fit.pls <- pls(model, data = randomSlopes, cluster = "cluster", bootstrap = TRUE)
+  fit.pls <- pls(model, data = randomSlopes, cluster = "cluster", resample = TRUE)
   fit.lav <- lavaan::sem(model, data = randomSlopes, cluster = "cluster")
 })
 
@@ -58,7 +58,7 @@ modelr <- '
 
 set.seed(23984)
 testthat::expect_no_error({
-  fit.pls <- pls(modelr, data = randomSlopes, cluster = "cluster", bootstrap = TRUE)
+  fit.pls <- pls(modelr, data = randomSlopes, cluster = "cluster", resample = TRUE)
   fit.lav <- lavaan::sem(modelr, data = randomSlopes, cluster = "cluster")
 })
 
@@ -117,7 +117,7 @@ testthat::expect_no_error({
 set.seed(9241)
 testthat::expect_no_error({
   fit.ord <- pls(modelr, data = randomSlopesOrdered, cluster = "cluster",
-                 ordered = colnames(randomSlopesOrdered), bootstrap = TRUE, boot.R = 20)
+                 ordered = colnames(randomSlopesOrdered), resample = TRUE, boot.R = 20)
   unstandardized_estimates(fit.ord)
   unstandardized_estimates(fit.ord, se = "none")
   unstandardized_estimates(fit.ord, unstandardized = "lv")

@@ -476,8 +476,8 @@ estimated using an extension of the MC-PLSc estimator.
 The <code>mc.*</code> arguments (e.g., <code>mc.max.iter</code>, <code>mc.reps</code>) are used when they are
 specified, whereas arguments like <code>standardize</code>
 are (currently) not supported. Standard errors (<code>resample = TRUE</code>)
-are computed using the delta method, based on a cluster bootstrap. Jackknife
-resampling is not (yet) available for two-level models.</p></dd>
+are computed using the delta method, based on a cluster bootstrap or a
+(delete-one-cluster) cluster jackknife of the auxiliary models.</p></dd>
 
 
 <dt id="arg-level-cov">level2.cov<a class="anchor" aria-label="anchor" href="#arg-level-cov"></a></dt>

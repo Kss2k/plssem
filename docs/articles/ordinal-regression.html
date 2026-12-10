@@ -139,12 +139,12 @@ the <code>ordered</code> argument, or by making sure they are
 <span></span>
 <span><span class="va">fit_linear</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pls.html">pls</a></span><span class="op">(</span></span>
 <span>  <span class="va">m_linear</span>,</span>
-<span>  data          <span class="op">=</span> <span class="va">titanic</span>,</span>
-<span>  ordered       <span class="op">=</span> <span class="st">"Survived"</span>,</span>
-<span>  boot.R        <span class="op">=</span> <span class="fl">50</span>,</span>
-<span>  bootstrap     <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  boot.parallel <span class="op">=</span> <span class="st">"multicore"</span>,</span>
-<span>  boot.ncores   <span class="op">=</span> <span class="fl">2</span></span>
+<span>  data              <span class="op">=</span> <span class="va">titanic</span>,</span>
+<span>  ordered           <span class="op">=</span> <span class="st">"Survived"</span>,</span>
+<span>  boot.R            <span class="op">=</span> <span class="fl">50</span>,</span>
+<span>  resample          <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  resample.parallel <span class="op">=</span> <span class="st">"multicore"</span>,</span>
+<span>  resample.ncores   <span class="op">=</span> <span class="fl">2</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit_linear</span><span class="op">)</span></span>
@@ -253,12 +253,12 @@ automatically switches to the Monte-Carlo ordinal PLSc estimator.</p>
 <span></span>
 <span><span class="va">fit_int</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pls.html">pls</a></span><span class="op">(</span></span>
 <span>  <span class="va">m_int</span>,</span>
-<span>  data          <span class="op">=</span> <span class="va">titanic</span>,</span>
-<span>  ordered       <span class="op">=</span> <span class="st">"Survived"</span>,</span>
-<span>  boot.R        <span class="op">=</span> <span class="fl">50</span>,</span>
-<span>  bootstrap     <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  boot.parallel <span class="op">=</span> <span class="st">"multicore"</span>,</span>
-<span>  boot.ncores   <span class="op">=</span> <span class="fl">2</span></span>
+<span>  data              <span class="op">=</span> <span class="va">titanic</span>,</span>
+<span>  ordered           <span class="op">=</span> <span class="st">"Survived"</span>,</span>
+<span>  boot.R            <span class="op">=</span> <span class="fl">50</span>,</span>
+<span>  resample          <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  resample.parallel <span class="op">=</span> <span class="st">"multicore"</span>,</span>
+<span>  resample.ncores   <span class="op">=</span> <span class="fl">2</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit_int</span><span class="op">)</span></span>

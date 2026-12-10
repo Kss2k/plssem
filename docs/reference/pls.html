@@ -100,7 +100,7 @@ models for the within (<code>level: 1</code>) and between (<code>level: 2</code>
 <span>  <span class="va">data</span>,</span>
 <span>  standardize <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  consistent <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  bootstrap <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  resample <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  ordered <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  missing <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"listwise"</span>, <span class="st">"mean"</span>, <span class="st">"kNN"</span><span class="op">)</span>,</span>
 <span>  knn.k <span class="op">=</span> <span class="fl">5</span>,</span>
@@ -108,12 +108,12 @@ models for the within (<code>level: 1</code>) and between (<code>level: 2</code>
 <span>  probit <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  tolerance <span class="op">=</span> <span class="fl">1e-05</span>,</span>
 <span>  max.iter.0_5 <span class="op">=</span> <span class="fl">500L</span>,</span>
-<span>  boot.ncores <span class="op">=</span> <span class="fl">1L</span>,</span>
-<span>  boot.ncpus <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  boot.parallel <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"no"</span>, <span class="st">"multicore"</span>, <span class="st">"multisession"</span>, <span class="st">"snow"</span><span class="op">)</span>,</span>
+<span>  resample.method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"bootstrap"</span>, <span class="st">"jackknife"</span><span class="op">)</span>,</span>
+<span>  resample.ncores <span class="op">=</span> <span class="fl">1L</span>,</span>
+<span>  resample.parallel <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"no"</span>, <span class="st">"multicore"</span>, <span class="st">"multisession"</span>, <span class="st">"snow"</span><span class="op">)</span>,</span>
+<span>  resample.iseed <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  boot.R <span class="op">=</span> <span class="fl">500L</span>,</span>
-<span>  boot.iseed <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  sample <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  jack.groups <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  mc.min.iter <span class="op">=</span> <span class="fl">50L</span>,</span>
 <span>  mc.max.iter <span class="op">=</span> <span class="fl">1000L</span>,</span>
 <span>  mc.reps <span class="op">=</span> <span class="fl">20000L</span>,</span>
@@ -122,7 +122,7 @@ models for the within (<code>level: 1</code>) and between (<code>level: 2</code>
 <span>  mc.pj.extrapolate <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  mc.tol <span class="op">=</span> <span class="kw">if</span> <span class="op">(</span><span class="va">mc.polyak.juditsky</span><span class="op">)</span> <span class="fl">1e-04</span> <span class="kw">else</span> <span class="fl">0.001</span>,</span>
 <span>  mc.delta.se <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  mc.delta.jacobian.k <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">floor</a></span><span class="op">(</span><span class="va">boot.R</span><span class="op">/</span><span class="fl">100L</span><span class="op">)</span>, <span class="fl">1</span><span class="op">)</span>,</span>
+<span>  mc.delta.jacobian.k <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  mc.fn.args <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  mc.rescov <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"auto"</span>, <span class="st">"reduced"</span>, <span class="st">"full"</span><span class="op">)</span>,</span>
 <span>  mc.diag.secant <span class="op">=</span> <span class="cn">FALSE</span>,</span>
@@ -130,9 +130,9 @@ models for the within (<code>level: 1</code>) and between (<code>level: 2</code>
 <span>  mc.small.sample.max.k <span class="op">=</span> <span class="fl">100L</span>,</span>
 <span>  mc.small.sample.point.estimate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"median"</span>, <span class="st">"mean"</span><span class="op">)</span>,</span>
 <span>  verbose <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/interactive.html" class="external-link">interactive</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>  boot.optimize <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  boot.drop.inadmissible <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  mc.boot.control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  resample.optimize <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  resample.drop.inadmissible <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  mc.resample.control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  reliabilities <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  default.path.estimator <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ols"</span>, <span class="st">"gls"</span>, <span class="st">"lmer"</span><span class="op">)</span>,</span>
 <span>  cluster <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -141,6 +141,15 @@ models for the within (<code>level: 1</code>) and between (<code>level: 2</code>
 <span>  mlm <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  level2.cov <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"muml"</span>, <span class="st">"means"</span><span class="op">)</span>,</span>
 <span>  level2.approach.weights <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"pca"</span>, <span class="st">"pls"</span><span class="op">)</span>,</span>
+<span>  bootstrap <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  boot.ncores <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  boot.ncpus <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  boot.parallel <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  boot.iseed <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  boot.optimize <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  boot.drop.inadmissible <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  mc.boot.control <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  sample <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -176,9 +185,9 @@ used for MC-PLS (including two-level models) and for models using <code>lmer</co
 as the path estimator, and <code>TRUE</code> otherwise.</p></dd>
 
 
-<dt id="arg-bootstrap">bootstrap<a class="anchor" aria-label="anchor" href="#arg-bootstrap"></a></dt>
-<dd><p>Logical; if <code>TRUE</code>, nonparametric bootstrap standard errors
-are computed with <code>boot.R</code> resamples.</p></dd>
+<dt id="arg-resample">resample<a class="anchor" aria-label="anchor" href="#arg-resample"></a></dt>
+<dd><p>Logical; if <code>TRUE</code>, standard errors are computed by
+resampling the data, using the method given by <code>resample.method</code>.</p></dd>
 
 
 <dt id="arg-ordered">ordered<a class="anchor" aria-label="anchor" href="#arg-ordered"></a></dt>
@@ -223,39 +232,45 @@ that is based on whether ordered indicators are present.</p></dd>
 the measurement and structural models.</p></dd>
 
 
-<dt id="arg-boot-ncores">boot.ncores<a class="anchor" aria-label="anchor" href="#arg-boot-ncores"></a></dt>
-<dd><p>Integer: number of workers to be used for parallel bootstrapping.
-Parallel bootstrapping is enabled when <code>boot.ncores &gt; 1</code>.</p></dd>
+<dt id="arg-resample-method">resample.method<a class="anchor" aria-label="anchor" href="#arg-resample-method"></a></dt>
+<dd><p>Character string selecting the resampling method used
+when <code>resample = TRUE</code>. <code>"bootstrap"</code> (default) draws <code>boot.R</code>
+nonparametric bootstrap samples. <code>"jackknife"</code> refits the model once per
+left-out observation (or cluster, see <code>cluster</code>), or once per left-out
+group when <code>jack.groups</code> is specified.</p></dd>
 
 
-<dt id="arg-boot-ncpus">boot.ncpus<a class="anchor" aria-label="anchor" href="#arg-boot-ncpus"></a></dt>
-<dd><p>Deprecated alias for <code>boot.ncores</code>.</p></dd>
+<dt id="arg-resample-ncores">resample.ncores<a class="anchor" aria-label="anchor" href="#arg-resample-ncores"></a></dt>
+<dd><p>Integer: number of workers to be used for parallel
+resampling. Parallel resampling is enabled when <code>resample.ncores &gt; 1</code>.</p></dd>
 
 
-<dt id="arg-boot-parallel">boot.parallel<a class="anchor" aria-label="anchor" href="#arg-boot-parallel"></a></dt>
+<dt id="arg-resample-parallel">resample.parallel<a class="anchor" aria-label="anchor" href="#arg-resample-parallel"></a></dt>
 <dd><p>The type of parallel operation to be used (if any). The
-default is <code>"no"</code>. <code>"multisession"</code> runs the bootstrap using multiple
+default is <code>"no"</code>. <code>"multisession"</code> runs the resampling using multiple
 background <code>R</code> sessions (works on all platforms), while <code>"multicore"</code>
 uses forked processes (not available on Windows). <code>"snow"</code> is kept for
 backwards compatibility and is treated as an alias for <code>"multisession"</code>.
 Internally this is implemented using the <code>future</code> package</p></dd>
 
 
-<dt id="arg-boot-r">boot.R<a class="anchor" aria-label="anchor" href="#arg-boot-r"></a></dt>
-<dd><p>Integer giving the number of bootstrap resamples drawn when
-<code>bootstrap = TRUE</code>.</p></dd>
-
-
-<dt id="arg-boot-iseed">boot.iseed<a class="anchor" aria-label="anchor" href="#arg-boot-iseed"></a></dt>
-<dd><p>An integer to set the bootstrap seed. Or <code>NULL</code> if no
+<dt id="arg-resample-iseed">resample.iseed<a class="anchor" aria-label="anchor" href="#arg-resample-iseed"></a></dt>
+<dd><p>An integer to set the resampling seed. Or <code>NULL</code> if no
 reproducible results are needed. This works for both serial and parallel
-settings. When <code>boot.iseed</code> is not <code>NULL</code>, <code>.Random.seed</code> (if it
+settings. When <code>resample.iseed</code> is not <code>NULL</code>, <code>.Random.seed</code> (if it
 exists) in the global environment is left untouched.</p></dd>
 
 
-<dt id="arg-sample">sample<a class="anchor" aria-label="anchor" href="#arg-sample"></a></dt>
-<dd><p>DEPRECATED. Integer giving the number of bootstrap resamples drawn when
-<code>bootstrap = TRUE</code>.</p></dd>
+<dt id="arg-boot-r">boot.R<a class="anchor" aria-label="anchor" href="#arg-boot-r"></a></dt>
+<dd><p>Integer giving the number of bootstrap resamples drawn when
+<code>resample = TRUE</code> and <code>resample.method = "bootstrap"</code>.</p></dd>
+
+
+<dt id="arg-jack-groups">jack.groups<a class="anchor" aria-label="anchor" href="#arg-jack-groups"></a></dt>
+<dd><p>Optional integer giving the number of jackknife replicates
+when <code>resample.method = "jackknife"</code>. If <code>NULL</code> (default), the
+delete-1 jackknife is used, i.e., one replicate per observation (or cluster).
+Ignored when <code>resample.method = "bootstrap"</code>.</p></dd>
 
 
 <dt id="arg-mc-min-iter">mc.min.iter<a class="anchor" aria-label="anchor" href="#arg-mc-min-iter"></a></dt>
@@ -301,8 +316,8 @@ MC-PLS estimates?</p></dd>
 
 <dt id="arg-mc-delta-jacobian-k">mc.delta.jacobian.k<a class="anchor" aria-label="anchor" href="#arg-mc-delta-jacobian-k"></a></dt>
 <dd><p>Integer number of Monte-Carlo Jacobians to average
-when computing delta-method standard errors. Defaults to
-one per 100 bootstrap resamples, with a minimum of 1.</p></dd>
+when computing delta-method standard errors. If <code>NULL</code> (default), one
+per 100 resamples is used, with a minimum of 1.</p></dd>
 
 
 <dt id="arg-mc-fn-args">mc.fn.args<a class="anchor" aria-label="anchor" href="#arg-mc-fn-args"></a></dt>
@@ -364,26 +379,26 @@ observed sample size, with at least one sample.</p></dd>
 <dd><p>Should verbose output be printed?</p></dd>
 
 
-<dt id="arg-boot-optimize">boot.optimize<a class="anchor" aria-label="anchor" href="#arg-boot-optimize"></a></dt>
-<dd><p>Logical; if <code>TRUE</code> and <code>bootstrap = TRUE</code>, applies
-the settings in <code>mc.boot.control</code> inside each bootstrap replicate (MC-PLS only),
-to speed up the bootstrap. If <code>FALSE</code>, each replicate uses the same settings
+<dt id="arg-resample-optimize">resample.optimize<a class="anchor" aria-label="anchor" href="#arg-resample-optimize"></a></dt>
+<dd><p>Logical; if <code>TRUE</code> and <code>resample = TRUE</code>, applies
+the settings in <code>mc.resample.control</code> inside each replicate (MC-PLS only),
+to speed up the resampling. If <code>FALSE</code>, each replicate uses the same settings
 as the main MC-PLS procedure. Only relevant when <code>mc.delta.se = FALSE</code>.</p></dd>
 
 
-<dt id="arg-boot-drop-inadmissible">boot.drop.inadmissible<a class="anchor" aria-label="anchor" href="#arg-boot-drop-inadmissible"></a></dt>
-<dd><p>Logical; if <code>TRUE</code> and <code>bootstrap = TRUE</code>,
-bootstrap replicates that yield an inadmissible solution (e.g. a Heywood case)
+<dt id="arg-resample-drop-inadmissible">resample.drop.inadmissible<a class="anchor" aria-label="anchor" href="#arg-resample-drop-inadmissible"></a></dt>
+<dd><p>Logical; if <code>TRUE</code> and <code>resample = TRUE</code>,
+replicates that yield an inadmissible solution (e.g. a Heywood case)
 are discarded before computing standard errors, just like replicates where the
 estimation procedure fails outright. Defaults to <code>FALSE</code>, which keeps
 inadmissible replicates. In either case the number of inadmissible replicates
-is reported. Note that dropping inadmissible solutions conditions the bootstrap
+is reported. Note that dropping inadmissible solutions conditions the resampling
 distribution on well-behaved resamples and may bias the standard errors downward.</p></dd>
 
 
-<dt id="arg-mc-boot-control">mc.boot.control<a class="anchor" aria-label="anchor" href="#arg-mc-boot-control"></a></dt>
+<dt id="arg-mc-resample-control">mc.resample.control<a class="anchor" aria-label="anchor" href="#arg-mc-resample-control"></a></dt>
 <dd><p>List of control parameters passed to the MC-PLS algorithm
-inside each bootstrap replicate when <code>boot.optimize = TRUE</code>. Fields which are
+inside each replicate when <code>resample.optimize = TRUE</code>. Fields which are
 not supplied take their default values:</p><dl><dt><code>min.iter</code>, <code>max.iter</code></dt>
 <dd><p>Defaults to <code>mc.min.iter</code> and <code>mc.max.iter</code>.</p></dd>
 
@@ -434,7 +449,8 @@ used.</p></dd>
 <dt id="arg-cluster">cluster<a class="anchor" aria-label="anchor" href="#arg-cluster"></a></dt>
 <dd><p>Optional character vector naming the cluster variable(s) in
 <code>data</code>. The cluster variables are stored alongside the (standardized)
-indicators, and bootstrapping resamples whole clusters instead of rows.
+indicators, and resampling (bootstrap or jackknife) resamples whole clusters
+instead of rows.
 Required for two-level models (a single cluster variable).</p></dd>
 
 
@@ -459,8 +475,9 @@ it has <code>level: 1</code> and <code>level: 2</code> blocks. Two-level models 
 estimated using an extension of the MC-PLSc estimator.
 The <code>mc.*</code> arguments (e.g., <code>mc.max.iter</code>, <code>mc.reps</code>) are used when they are
 specified, whereas arguments like <code>standardize</code>
-are (currently) not supported. Standard errors (<code>bootstrap = TRUE</code>)
-are computed using the delta method.</p></dd>
+are (currently) not supported. Standard errors (<code>resample = TRUE</code>)
+are computed using the delta method, based on a cluster bootstrap. Jackknife
+resampling is not (yet) available for two-level models.</p></dd>
 
 
 <dt id="arg-level-cov">level2.cov<a class="anchor" aria-label="anchor" href="#arg-level-cov"></a></dt>
@@ -477,6 +494,17 @@ estimate the outer weights of the level 2 model (<code>approach.weights</code>
 applies to the level 1 model). Defaults to <code>"pca"</code>.</p></dd>
 
 
+<dt id="arg-bootstrap-boot-ncores-boot-ncpus-boot-parallel-boot-iseed-boot-optimize-boot-drop-inadmissible-mc-boot-control">bootstrap, boot.ncores, boot.ncpus, boot.parallel, boot.iseed, boot.optimize, boot.drop.inadmissible, mc.boot.control<a class="anchor" aria-label="anchor" href="#arg-bootstrap-boot-ncores-boot-ncpus-boot-parallel-boot-iseed-boot-optimize-boot-drop-inadmissible-mc-boot-control"></a></dt>
+<dd><p>Deprecated aliases for <code>resample</code>, <code>resample.ncores</code>,
+<code>resample.ncores</code>, <code>resample.parallel</code>, <code>resample.iseed</code>,
+<code>resample.optimize</code>, <code>resample.drop.inadmissible</code>, and
+<code>mc.resample.control</code>, respectively.</p></dd>
+
+
+<dt id="arg-sample">sample<a class="anchor" aria-label="anchor" href="#arg-sample"></a></dt>
+<dd><p>Deprecated alias for <code>boot.R</code>.</p></dd>
+
+
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Internal arguments. For advanced users only.</p></dd>
 
@@ -484,7 +512,7 @@ applies to the level 1 model). Defaults to <code>"pca"</code>.</p></dd>
     <div id="value">
     <h2>Value</h2>
     <p>A <code>PlsModel</code> object containing the estimated parameters, fit measures,
-  factor scores, and any bootstrap results (a <code>PlsMultilevelModel</code> object
+  factor scores, and any resampling results (a <code>PlsMultilevelModel</code> object
   for two-level models). Methods such as <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code>, and
   <code><a href="parameter_estimates.html">parameter_estimates()</a></code> can be applied to inspect the fit.</p>
     </div>
@@ -510,7 +538,7 @@ applies to the level 1 model). Defaults to <code>"pca"</code>.</p></dd>
 <span class="r-in"><span><span class="st">  BEH ~ INT + PBC</span></span></span>
 <span class="r-in"><span><span class="st">'</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">pls</span><span class="op">(</span><span class="va">tpb</span>, <span class="va">TPB</span>, bootstrap <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">pls</span><span class="op">(</span><span class="va">tpb</span>, <span class="va">TPB</span>, resample <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> plssem (0.2.1) ended normally after 3 iterations</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Estimator                                       PLSc</span>

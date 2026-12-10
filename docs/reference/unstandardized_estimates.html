@@ -187,7 +187,7 @@ should be cleaned from the returned parameter table.</p></dd>
 <span class="r-in"><span><span class="st">  BEH ~ INT + PBC + INT:PBC</span></span></span>
 <span class="r-in"><span><span class="st">'</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="pls.html">pls</a></span><span class="op">(</span><span class="va">tpb</span>, <span class="fu">modsem</span><span class="fu">::</span><span class="va"><a href="https://modsem.org/reference/TPB.html" class="external-link">TPB</a></span>, bootstrap <span class="op">=</span> <span class="cn">TRUE</span>, boot.R <span class="op">=</span> <span class="fl">50</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="pls.html">pls</a></span><span class="op">(</span><span class="va">tpb</span>, <span class="fu">modsem</span><span class="fu">::</span><span class="va"><a href="https://modsem.org/reference/TPB.html" class="external-link">TPB</a></span>, resample <span class="op">=</span> <span class="cn">TRUE</span>, boot.R <span class="op">=</span> <span class="fl">50</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">unstandardized_estimates</span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>        lhs op     rhs label    est     se       z pvalue ci.lower ci.upper</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1      ATT &lt;~    att1        1.000     NA      NA     NA       NA       NA</span>

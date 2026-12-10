@@ -135,7 +135,7 @@ the cluster variable is given by the <code>cluster</code> argument.</p>
 <span>  <span class="va">two_level_model</span>,</span>
 <span>  data      <span class="op">=</span> <span class="va">randomSlopes</span>,</span>
 <span>  cluster   <span class="op">=</span> <span class="st">"cluster"</span>,</span>
-<span>  bootstrap <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  resample  <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  boot.R    <span class="op">=</span> <span class="fl">50</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit_two_level_cont</span><span class="op">)</span></span>
@@ -249,7 +249,7 @@ the cluster variable is given by the <code>cluster</code> argument.</p>
 <span>  <span class="va">two_level_model</span>,</span>
 <span>  data      <span class="op">=</span> <span class="va">randomSlopesOrdered</span>,</span>
 <span>  cluster   <span class="op">=</span> <span class="st">"cluster"</span>,</span>
-<span>  bootstrap <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  resample  <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  boot.R    <span class="op">=</span> <span class="fl">50</span>,</span>
 <span>  ordered   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">randomSlopesOrdered</span><span class="op">)</span> <span class="co"># explicitly specify variables as ordered</span></span>
 <span><span class="op">)</span></span>
@@ -430,7 +430,7 @@ are variables at level 2.</p>
 <span>  <span class="va">slopes_model</span>,</span>
 <span>  data      <span class="op">=</span> <span class="va">randomSlopes</span>,</span>
 <span>  cluster   <span class="op">=</span> <span class="st">"cluster"</span>,</span>
-<span>  bootstrap <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  resample  <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  boot.R    <span class="op">=</span> <span class="fl">50</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit_slopes_cont</span><span class="op">)</span></span>
@@ -558,7 +558,7 @@ are variables at level 2.</p>
 <span>  <span class="va">slopes_model</span>,</span>
 <span>  data      <span class="op">=</span> <span class="va">randomSlopesOrdered</span>,</span>
 <span>  cluster   <span class="op">=</span> <span class="st">"cluster"</span>,</span>
-<span>  bootstrap <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  resample  <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  boot.R    <span class="op">=</span> <span class="fl">50</span>,</span>
 <span>  ordered   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">randomSlopesOrdered</span><span class="op">)</span> <span class="co"># explicitly specify variables as ordered</span></span>
 <span><span class="op">)</span></span>

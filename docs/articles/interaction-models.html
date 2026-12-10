@@ -131,7 +131,7 @@ continuous and ordered (categorical) data.</p>
 <code class="sourceCode R"><span><span class="va">fit_cont</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pls.html">pls</a></span><span class="op">(</span></span>
 <span>  <span class="va">m</span>,</span>
 <span>  data      <span class="op">=</span> <span class="fu">modsem</span><span class="fu">::</span><span class="va"><a href="https://modsem.org/reference/oneInt.html" class="external-link">oneInt</a></span>,</span>
-<span>  bootstrap <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  resample  <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  boot.R    <span class="op">=</span> <span class="fl">50</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit_cont</span><span class="op">)</span></span>
@@ -217,7 +217,7 @@ continuous and ordered (categorical) data.</p>
 <code class="sourceCode R"><span><span class="va">fit_ord</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pls.html">pls</a></span><span class="op">(</span></span>
 <span>  <span class="va">m</span>,</span>
 <span>  data      <span class="op">=</span> <span class="va">oneIntOrdered</span>,</span>
-<span>  bootstrap <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  resample  <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  boot.R    <span class="op">=</span> <span class="fl">50</span>,</span>
 <span>  ordered   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">oneIntOrdered</span><span class="op">)</span> <span class="co"># explicitly specify variables as ordered</span></span>
 <span><span class="op">)</span></span>

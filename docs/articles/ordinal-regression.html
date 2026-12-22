@@ -240,7 +240,60 @@ the <code>ordered</code> argument, or by making sure they are
 <span><span class="co">#&gt; Benchmark summary</span></span>
 <span><span class="co">#&gt; acc: n=1, mean=0.780, median=0.780, min=0.780, max=0.780</span></span>
 <span><span class="co">#&gt;  variable value</span></span>
-<span><span class="co">#&gt;  Survived 0.780</span></span></code></pre></div>
+<span><span class="co">#&gt;  Survived 0.780</span></span>
+<span><span class="fu"><a href="../reference/pls_predict.html">pls_predict</a></span><span class="op">(</span><span class="va">fit_linear</span>, benchmark <span class="op">=</span> <span class="st">"r2"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; PlsSemPredict object</span></span>
+<span><span class="co">#&gt; Available fields: $Y, $X.cont, $X.cont.pred, $X.ord, $X.ord.pred, $benchmark</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Y [714 x 3] (head)</span></span>
+<span><span class="co">#&gt;   Survvd    Age Female</span></span>
+<span><span class="co">#&gt; 1 -0.420 -0.530 -0.759</span></span>
+<span><span class="co">#&gt; 2  0.744  0.571  1.317</span></span>
+<span><span class="co">#&gt; 3  0.780 -0.255  1.317</span></span>
+<span><span class="co">#&gt; 4  0.753  0.365  1.317</span></span>
+<span><span class="co">#&gt; 5 -0.459  0.365 -0.759</span></span>
+<span><span class="co">#&gt; 7 -0.516  1.673 -0.759</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; X.cont [714 x 3] (head)</span></span>
+<span><span class="co">#&gt;   Survvd    Age Female</span></span>
+<span><span class="co">#&gt; 1 -0.653 -0.530 -0.759</span></span>
+<span><span class="co">#&gt; 2  0.955  0.571  1.317</span></span>
+<span><span class="co">#&gt; 3  0.955 -0.255  1.317</span></span>
+<span><span class="co">#&gt; 4  0.955  0.365  1.317</span></span>
+<span><span class="co">#&gt; 5 -0.653  0.365 -0.759</span></span>
+<span><span class="co">#&gt; 7 -0.653  1.673 -0.759</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; X.cont.pred [714 x 3] (head)</span></span>
+<span><span class="co">#&gt;   Survvd    Age Female</span></span>
+<span><span class="co">#&gt; 1 -0.420 -0.530 -0.759</span></span>
+<span><span class="co">#&gt; 2  0.744  0.571  1.317</span></span>
+<span><span class="co">#&gt; 3  0.780 -0.255  1.317</span></span>
+<span><span class="co">#&gt; 4  0.753  0.365  1.317</span></span>
+<span><span class="co">#&gt; 5 -0.459  0.365 -0.759</span></span>
+<span><span class="co">#&gt; 7 -0.516  1.673 -0.759</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; X.ord [714 x 3] (head)</span></span>
+<span><span class="co">#&gt;   Survvd    Age Female</span></span>
+<span><span class="co">#&gt; 1  1.000 -0.530 -0.759</span></span>
+<span><span class="co">#&gt; 2  2.000  0.571  1.317</span></span>
+<span><span class="co">#&gt; 3  2.000 -0.255  1.317</span></span>
+<span><span class="co">#&gt; 4  2.000  0.365  1.317</span></span>
+<span><span class="co">#&gt; 5  1.000  0.365 -0.759</span></span>
+<span><span class="co">#&gt; 7  1.000  1.673 -0.759</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; X.ord.pred [714 x 3] (head)</span></span>
+<span><span class="co">#&gt;   Survvd    Age Female</span></span>
+<span><span class="co">#&gt; 1  1.000 -0.530 -0.759</span></span>
+<span><span class="co">#&gt; 2  2.000  0.571  1.317</span></span>
+<span><span class="co">#&gt; 3  2.000 -0.255  1.317</span></span>
+<span><span class="co">#&gt; 4  2.000  0.365  1.317</span></span>
+<span><span class="co">#&gt; 5  1.000  0.365 -0.759</span></span>
+<span><span class="co">#&gt; 7  1.000  1.673 -0.759</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Benchmark summary</span></span>
+<span><span class="co">#&gt; r2: n=1, mean=0.347, median=0.347, min=0.347, max=0.347</span></span>
+<span><span class="co">#&gt;  variable value</span></span>
+<span><span class="co">#&gt;  Survived 0.347</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="non-linear-ordinal-regression-interaction">Non-linear ordinal regression (interaction)<a class="anchor" aria-label="anchor" href="#non-linear-ordinal-regression-interaction"></a>
@@ -358,7 +411,64 @@ automatically switches to the Monte-Carlo ordinal PLSc estimator.</p>
 <span><span class="co">#&gt; Benchmark summary</span></span>
 <span><span class="co">#&gt; acc: n=1, mean=0.780, median=0.780, min=0.780, max=0.780</span></span>
 <span><span class="co">#&gt;  variable value</span></span>
-<span><span class="co">#&gt;  Survived 0.780</span></span></code></pre></div>
+<span><span class="co">#&gt;  Survived 0.780</span></span>
+<span><span class="fu"><a href="../reference/pls_predict.html">pls_predict</a></span><span class="op">(</span><span class="va">fit_int</span>, benchmark <span class="op">=</span> <span class="st">"r2"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; PlsSemPredict object</span></span>
+<span><span class="co">#&gt; Available fields: $Y, $X.cont, $X.cont.pred, $X.ord, $X.ord.pred, $benchmark</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Y [714 x 4] (head)</span></span>
+<span><span class="co">#&gt;   Survvd    Age Female Ag:Fml</span></span>
+<span><span class="co">#&gt; 1 -0.366 -0.530 -0.759  0.495</span></span>
+<span><span class="co">#&gt; 2  1.087  0.571  1.317  0.845</span></span>
+<span><span class="co">#&gt; 3  0.875 -0.255  1.317 -0.242</span></span>
+<span><span class="co">#&gt; 4  1.034  0.365  1.317  0.574</span></span>
+<span><span class="co">#&gt; 5 -0.601  0.365 -0.759 -0.184</span></span>
+<span><span class="co">#&gt; 7 -0.945  1.673 -0.759 -1.176</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; X.cont [714 x 3] (head)</span></span>
+<span><span class="co">#&gt;   Survvd    Age Female</span></span>
+<span><span class="co">#&gt; 1 -0.640 -0.530 -0.759</span></span>
+<span><span class="co">#&gt; 2  0.936  0.571  1.317</span></span>
+<span><span class="co">#&gt; 3  0.936 -0.255  1.317</span></span>
+<span><span class="co">#&gt; 4  0.936  0.365  1.317</span></span>
+<span><span class="co">#&gt; 5 -0.640  0.365 -0.759</span></span>
+<span><span class="co">#&gt; 7 -0.640  1.673 -0.759</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; X.cont.pred [714 x 3] (head)</span></span>
+<span><span class="co">#&gt;   Survvd    Age Female</span></span>
+<span><span class="co">#&gt; 1 -0.366 -0.530 -0.759</span></span>
+<span><span class="co">#&gt; 2  1.087  0.571  1.317</span></span>
+<span><span class="co">#&gt; 3  0.875 -0.255  1.317</span></span>
+<span><span class="co">#&gt; 4  1.034  0.365  1.317</span></span>
+<span><span class="co">#&gt; 5 -0.601  0.365 -0.759</span></span>
+<span><span class="co">#&gt; 7 -0.945  1.673 -0.759</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; X.ord [714 x 3] (head)</span></span>
+<span><span class="co">#&gt;   Survvd    Age Female</span></span>
+<span><span class="co">#&gt; 1  1.000 -0.530 -0.759</span></span>
+<span><span class="co">#&gt; 2  2.000  0.571  1.317</span></span>
+<span><span class="co">#&gt; 3  2.000 -0.255  1.317</span></span>
+<span><span class="co">#&gt; 4  2.000  0.365  1.317</span></span>
+<span><span class="co">#&gt; 5  1.000  0.365 -0.759</span></span>
+<span><span class="co">#&gt; 7  1.000  1.673 -0.759</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; X.ord.pred [714 x 3] (head)</span></span>
+<span><span class="co">#&gt;   Survvd    Age Female</span></span>
+<span><span class="co">#&gt; 1  1.000 -0.530 -0.759</span></span>
+<span><span class="co">#&gt; 2  2.000  0.571  1.317</span></span>
+<span><span class="co">#&gt; 3  2.000 -0.255  1.317</span></span>
+<span><span class="co">#&gt; 4  2.000  0.365  1.317</span></span>
+<span><span class="co">#&gt; 5  1.000  0.365 -0.759</span></span>
+<span><span class="co">#&gt; 7  1.000  1.673 -0.759</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Benchmark summary</span></span>
+<span><span class="co">#&gt; r2: n=1, mean=0.365, median=0.365, min=0.365, max=0.365</span></span>
+<span><span class="co">#&gt;  variable value</span></span>
+<span><span class="co">#&gt;  Survived 0.365</span></span></code></pre></div>
+<p>The accuracy is unchanged, as both models classify every female as a
+survivor and every male as a non-survivor. The interaction does,
+however, improve the continuous predictions, as seen by the higher
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>R</mi><mn>2</mn></msup><annotation encoding="application/x-tex">R^2</annotation></semantics></math>.</p>
 </div>
   </div>
 

@@ -55,6 +55,7 @@ Optional: evaluate predictive performance.
 
 ```{r linear-predict, message=FALSE, warning=FALSE}
 pls_predict(fit_linear, benchmark = "acc")
+pls_predict(fit_linear, benchmark = "r2")
 ```
 
 ## Non-linear ordinal regression (interaction)
@@ -81,4 +82,9 @@ summary(fit_int)
 
 ```{r interaction-predict, message=FALSE, warning=FALSE}
 pls_predict(fit_int, benchmark = "acc")
+pls_predict(fit_int, benchmark = "r2")
 ```
+
+The accuracy is unchanged, as both models classify every female as a survivor
+and every male as a non-survivor. The interaction does, however, improve the
+continuous predictions, as seen by the higher $R^2$.

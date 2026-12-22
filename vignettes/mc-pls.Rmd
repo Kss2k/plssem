@@ -24,7 +24,7 @@ The `plssem` package implements *Monte-Carlo Consistent Partial Least Squares*
 using a small toy example (a single correlation).
 
 For a more formal definition see
-<https://osf.io/preprints/psyarxiv/fwzj6_v1>.
+<https://www.psyarxiv.org/fwzj6_v1>.
 
 MC-PLSc starts from the observation that PLS can be a biased estimator for
 common factor models (e.g., models with reflective measurement), and that

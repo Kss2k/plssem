@@ -11,7 +11,7 @@ The goal of the [`plssem`](https://kss2k.github.io/plssem/) package is to allow 
 estimation of complex Structural Equation Models (SEMs) using the
 PLS-SEM framework. This package expands the PLS-SEM (and PLSc-SEM) framework
 to handle categorical data, non-linear models, and multilevel structures, using
-[Monte-Carlo Consistent Partial Least Squares Structural Equation Modelling (MC-PLSc-SEM)](https://osf.io/preprints/psyarxiv/fwzj6_v1)
+[Monte-Carlo Consistent Partial Least Squares Structural Equation Modelling (MC-PLSc-SEM)](https://www.psyarxiv.org/fwzj6_v1)
 
 [`plssem`](https://kss2k.github.io/plssem/) is currently under development. The end goal is to allow the consistent estimation
 of non-linear multilevel SEMs with ordinal and categorical data, using the MC-PLSc-SEM framework.

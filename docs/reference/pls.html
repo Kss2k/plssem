@@ -35,7 +35,7 @@ models for the within (level: 1) and between (level: 2) levels."><!-- mathjax --
 
     <span class="caret"></span>
   </a>
-  <ul class="dropdown-menu" role="menu"><li>
+  <ul class="dropdown-menu"><li>
       <a href="../articles/categorical-models.html">Categorical Models with plssem</a>
     </li>
     <li>
@@ -322,7 +322,8 @@ per 100 resamples is used, with a minimum of 1.</p></dd>
 
 <dt id="arg-mc-fn-args">mc.fn.args<a class="anchor" aria-label="anchor" href="#arg-mc-fn-args"></a></dt>
 <dd><p>Additional arguments to MC-PLS algorithm, mainly for controlling
-the step size.</p></dd>
+the step size. The step size in iteration \(t\) is \(a / (t + c)^b\), with
+defaults <code>a = 1</code>, <code>b = 2/3</code> and <code>c = 0</code>.</p></dd>
 
 
 <dt id="arg-mc-rescov">mc.rescov<a class="anchor" aria-label="anchor" href="#arg-mc-rescov"></a></dt>

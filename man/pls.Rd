@@ -172,7 +172,8 @@ when computing delta-method standard errors. If \code{NULL} (default), one
 per 100 resamples is used, with a minimum of 1.}
 
 \item{mc.fn.args}{Additional arguments to MC-PLS algorithm, mainly for controlling
-the step size.}
+the step size. The step size in iteration \eqn{t} is \eqn{a / (t + c)^b}, with
+defaults \code{a = 1}, \code{b = 2/3} and \code{c = 0}.}
 
 \item{mc.rescov}{How residual covariances are treated in MC-PLS. One of
 \code{"auto"} (the default), \code{"reduced"}, or \code{"full"}. In
